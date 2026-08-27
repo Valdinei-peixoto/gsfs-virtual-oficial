@@ -5,6 +5,9 @@ export type StepId =
   | 'e1-boot' | 'e2-menu' | 'e3-setup'
   | 'e4-scan' | 'e5-result' | 'e6-export' | 'e7-replay'
 
+export type ScanCommand = 'play' | 'pause' | 'restart'
+export type ScanPlayback = 'idle' | 'playing' | 'paused'
+
 const DEFAULT_CONFIG: MissionConfig = {
   soil: 'rochoso',
   modality: 'manual',
@@ -21,6 +24,8 @@ export interface SimulatorState {
   /** origem da exportação: missão recém-concluída (E5, data/ID reais) ou
       gravação do arquivo (E7, data/ID do GSFS_RECORD) */
   exportSource: 'mission' | 'archive'
+  scanCommand: { id: number; type: ScanCommand } | null
+  scanPlayback: ScanPlayback
   goTo: (step: StepId) => void
   selectScenario: (id: ScenarioId) => void
   startMission: () => void
@@ -34,6 +39,9 @@ export interface SimulatorState {
   exportCurrent: () => void
   /** E7 → exporta uma gravação do arquivo */
   exportRecord: (id: ScenarioId) => void
+  requestScanCommand: (type: ScanCommand) => void
+  clearScanCommand: () => void
+  setScanPlayback: (state: ScanPlayback) => void
   reset: () => void
 }
 
@@ -44,6 +52,8 @@ export const useSimulator = create<SimulatorState>((set) => ({
   record: null,
   replayTarget: null,
   exportSource: 'mission',
+  scanCommand: null,
+  scanPlayback: 'idle',
   goTo: (step) => set({ step }),
   selectScenario: (id) => set({ selectedScenarioId: id }),
   startMission: () => set({ step: 'e4-scan' }),
@@ -53,5 +63,11 @@ export const useSimulator = create<SimulatorState>((set) => ({
   openReplayList: () => set({ step: 'e7-replay', replayTarget: null }),
   exportCurrent: () => set({ step: 'e6-export', exportSource: 'mission' }),
   exportRecord: (id) => set({ step: 'e6-export', selectedScenarioId: id, exportSource: 'archive' }),
-  reset: () => set({ step: 'e1-boot', selectedScenarioId: null, record: null, config: DEFAULT_CONFIG, replayTarget: null, exportSource: 'mission' }),
+  requestScanCommand: (type) => set((s) => ({ scanCommand: { id: (s.scanCommand?.id ?? 0) + 1, type } })),
+  clearScanCommand: () => set({ scanCommand: null }),
+  setScanPlayback: (scanPlayback) => set({ scanPlayback }),
+  reset: () => set({
+    step: 'e1-boot', selectedScenarioId: null, record: null, config: DEFAULT_CONFIG,
+    replayTarget: null, exportSource: 'mission', scanCommand: null, scanPlayback: 'idle',
+  }),
 }))

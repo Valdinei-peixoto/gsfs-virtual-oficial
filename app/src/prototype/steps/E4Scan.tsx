@@ -11,6 +11,9 @@ export function E4Scan() {
   const goTo = useSimulator((s) => s.goTo)
   const abort = useSimulator((s) => s.abort)
   const selectedScenarioId = useSimulator((s) => s.selectedScenarioId)
+  const scanCommand = useSimulator((s) => s.scanCommand)
+  const clearScanCommand = useSimulator((s) => s.clearScanCommand)
+  const setScanPlayback = useSimulator((s) => s.setScanPlayback)
   const scenarioId = selectedScenarioId ?? 'c1'
   const scenario = getScenario(scenarioId)
 
@@ -18,6 +21,28 @@ export function E4Scan() {
   const [confirm, setConfirm] = useState<null | 'restart' | 'abort'>(null)
 
   const scan = useScan(scenarioId, { autostart: true })
+
+  // Ponte mínima do console físico para o controlador local já existente.
+  // A timeline e o useScan continuam sendo a fonte de verdade da varredura.
+  useEffect(() => {
+    setScanPlayback('playing')
+    return () => setScanPlayback('idle')
+  }, [setScanPlayback])
+
+  useEffect(() => {
+    if (!scanCommand) return
+    if (scanCommand.type === 'pause') {
+      scan.pause()
+      setScanPlayback('paused')
+    } else if (scanCommand.type === 'play') {
+      scan.play()
+      setScanPlayback('playing')
+    } else {
+      scan.restart()
+      setScanPlayback('playing')
+    }
+    clearScanCommand()
+  }, [clearScanCommand, scanCommand, scan.pause, scan.play, scan.restart, setScanPlayback])
 
   // Ao fim da F2 (barra em 100%), uma breve consolidação e vai ao resultado —
   // sem esperar os 10s restantes da duração total.
@@ -29,21 +54,24 @@ export function E4Scan() {
 
   const openSheet = useCallback(() => {
     scan.pause()
+    setScanPlayback('paused')
     setSheet(true)
     setConfirm(null)
-  }, [scan])
+  }, [scan, setScanPlayback])
 
   const closeSheet = useCallback(() => {
     setSheet(false)
     setConfirm(null)
     scan.play()
-  }, [scan])
+    setScanPlayback('playing')
+  }, [scan, setScanPlayback])
 
   const handleRestart = useCallback(() => {
     setSheet(false)
     setConfirm(null)
     scan.restart()
-  }, [scan])
+    setScanPlayback('playing')
+  }, [scan, setScanPlayback])
 
   const handleAbort = useCallback(() => {
     abort()
