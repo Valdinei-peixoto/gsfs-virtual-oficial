@@ -6,20 +6,22 @@ import { useSimulator } from '../store'
 // O hook real continua sendo chamado (regras de hooks preservadas); o wrap só
 // força progress=100 quando o teste pede, para alcançar a tela de fim do
 // replay sem reproduzir os 90–135 s da sessão.
-const scanCtl = vi.hoisted(() => ({ forceComplete: false }))
+const scanCtl = vi.hoisted(() => ({ forceComplete: false, gnss: null as null | 'FIX' | 'NO FIX' }))
 vi.mock('../sim/useScan', async (importOriginal) => {
   const mod = await importOriginal<typeof import('../sim/useScan')>()
   return {
     ...mod,
     useScan: (...args: Parameters<typeof mod.useScan>) => {
       const real = mod.useScan(...args)
-      return scanCtl.forceComplete ? { ...real, progress: 100 } : real
+      const withGnss = scanCtl.gnss ? { ...real, gnss: scanCtl.gnss } : real
+      return scanCtl.forceComplete ? { ...withGnss, progress: 100 } : withGnss
     },
   }
 })
 
 beforeEach(() => {
   scanCtl.forceComplete = false
+  scanCtl.gnss = null
   useSimulator.getState().reset()
 })
 afterEach(() => cleanup())
@@ -88,6 +90,13 @@ describe('E7Replay — tela de Replay hi-fi', () => {
     fireEvent.click(screen.getAllByText('Reproduzir')[0])
     // Banner deve conter o ID da gravação C1
     expect(screen.getByText('GSFS-RECORD-2026-06-03-142')).toBeTruthy()
+  })
+
+  it.each(['NO FIX', 'FIX'] as const)('publica GNSS %s da timeline histórica no estado do console', (gnss) => {
+    scanCtl.gnss = gnss
+    render(<E7Replay />)
+    fireEvent.click(screen.getAllByText('Reproduzir')[0])
+    expect(useSimulator.getState().gnssStatus).toBe(gnss)
   })
 
   // --------------------------------------------------------------------------

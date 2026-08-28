@@ -228,9 +228,9 @@ export function E3Setup() {
         {/* ---- Actions bar ---- */}
         {embeddedInOperatorTablet ? (
           <div className="e3-tablet-guide" role="status">
-            <span><strong>F1</strong> VOLTAR</span>
+            <span><strong>BACK</strong> VOLTAR</span>
             <span className={isManual ? 'is-pending' : 'is-ready'}>
-              <strong>START / F2</strong> {isManual ? 'SELECIONE UM CENÁRIO' : 'PRONTO PARA INICIAR'}
+              <strong>START</strong> {isManual ? 'SELECIONE UM CENÁRIO' : 'PRONTO PARA INICIAR'}
             </span>
           </div>
         ) : (

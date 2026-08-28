@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { GSFSOperatorTablet } from './GSFSOperatorTablet'
 import { useSimulator } from '../store'
 
@@ -68,7 +68,7 @@ describe('GSFSOperatorTablet', () => {
 
     act(() => useSimulator.setState({ step: 'e3-setup' }))
     expect(screen.queryByRole('button', { name: /Iniciar varredura/i })).toBeNull()
-    expect(screen.getByText(/START \/ F2/)).toBeTruthy()
+    expect(screen.getByText(/SELECIONE UM CENÁRIO/)).toBeTruthy()
 
     act(() => useSimulator.setState({ step: 'e4-scan', selectedScenarioId: 'c1' }))
     expect(screen.queryByText('AÇÕES')).toBeNull()
@@ -100,12 +100,11 @@ describe('GSFSOperatorTablet', () => {
     expect(useSimulator.getState().scanPlayback).toBe('paused')
   })
 
-  it('mostra feedback quando START é rejeitado no estado atual', () => {
+  it('mostra START disabled quando o estado é inválido', () => {
     render(<GSFSOperatorTablet />)
     powerOn()
     act(() => useSimulator.getState().goTo('e2-menu'))
-    fireEvent.click(screen.getByRole('button', { name: /START/ }))
-    expect(screen.getByRole('alert').textContent).toContain('START INDISPONÍVEL')
+    expect(screen.getByRole('button', { name: /START/ }).hasAttribute('disabled')).toBe(true)
     expect(useSimulator.getState().step).toBe('e2-menu')
   })
 
@@ -127,12 +126,11 @@ describe('GSFSOperatorTablet', () => {
     expect(screen.getByRole('button', { name: /START/ }).hasAttribute('disabled')).toBe(true)
   })
 
-  it('rejeita PAUSE fora da varredura sem alterar o estado', () => {
+  it('mostra PAUSE disabled fora da varredura', () => {
     render(<GSFSOperatorTablet />)
     powerOn()
     act(() => useSimulator.getState().goTo('e2-menu'))
-    fireEvent.click(screen.getByRole('button', { name: 'PAUSE' }))
-    expect(screen.getByRole('alert').textContent).toContain('PAUSE INDISPONÍVEL')
+    expect(screen.getByRole('button', { name: 'PAUSE' }).hasAttribute('disabled')).toBe(true)
     expect(useSimulator.getState().step).toBe('e2-menu')
   })
 
@@ -156,5 +154,76 @@ describe('GSFSOperatorTablet', () => {
     expect(container.querySelector('[data-tone="warning"]')?.classList.contains('is-on')).toBe(true)
     act(() => useSimulator.setState({ gnssStatus: 'FIX' }))
     expect(container.querySelector('[data-tone="warning"]')?.classList.contains('is-on')).toBe(false)
+  })
+
+  it('mostra ABORT disabled sem operação ativa', () => {
+    render(<GSFSOperatorTablet />)
+    powerOn()
+    act(() => useSimulator.getState().goTo('e2-menu'))
+    expect(screen.getByRole('button', { name: 'ABORT' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: 'MENU' }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('não duplica hardkeys nas softkeys de CONFIGURING, SCANNING, EXPORTING e REPLAY', () => {
+    const { container } = render(<GSFSOperatorTablet />)
+    powerOn()
+    act(() => useSimulator.setState({ step: 'e3-setup', selectedScenarioId: 'c1' }))
+    expect(container.querySelector('.gsfs-tablet-softkeys')?.querySelectorAll('button')).toHaveLength(0)
+    act(() => useSimulator.setState({ step: 'e4-scan', scanPlayback: 'playing' }))
+    expect(container.querySelector('.gsfs-tablet-softkeys')?.querySelectorAll('button')).toHaveLength(0)
+    act(() => useSimulator.setState({ step: 'e6-export', scanPlayback: 'idle' }))
+    expect(container.querySelector('.gsfs-tablet-softkeys')?.querySelectorAll('button')).toHaveLength(0)
+    act(() => useSimulator.setState({ step: 'e7-replay', replayTarget: null }))
+    expect(container.querySelector('.gsfs-tablet-softkeys')?.querySelectorAll('button')).toHaveLength(0)
+  })
+
+  it('mantém somente comandos contextuais nas softkeys de RESULT', () => {
+    const { container } = render(<GSFSOperatorTablet />)
+    powerOn()
+    act(() => useSimulator.setState({ step: 'e5-result', selectedScenarioId: 'c1' }))
+    const labels = Array.from(container.querySelectorAll('.gsfs-tablet-softkeys button')).map((button) => button.textContent)
+    expect(labels).toEqual(['NOVA OP.', 'REPLAY', 'EXPORTAR'])
+  })
+
+  it('define RECORD pulsante em SCANNING, estático em PAUSED e apagado em RESULT', () => {
+    const { container } = render(<GSFSOperatorTablet />)
+    powerOn()
+    act(() => useSimulator.setState({ step: 'e4-scan', selectedScenarioId: 'c1', scanPlayback: 'playing' }))
+    const record = container.querySelector('[data-tone="record"]')
+    expect(record?.classList.contains('is-on')).toBe(true)
+    expect(record?.getAttribute('data-mode')).toBe('recording')
+    act(() => useSimulator.setState({ scanPlayback: 'paused' }))
+    expect(record?.classList.contains('is-on')).toBe(true)
+    expect(record?.getAttribute('data-mode')).toBe('paused')
+    act(() => useSimulator.setState({ step: 'e5-result', scanPlayback: 'idle' }))
+    expect(record?.classList.contains('is-on')).toBe(false)
+  })
+
+  it('reflete visualmente os guards nos hardkeys por estado operacional', () => {
+    render(<GSFSOperatorTablet />)
+    powerOn()
+    const disabled = (name: string) => screen.getByRole('button', { name }).hasAttribute('disabled')
+
+    act(() => useSimulator.setState({ step: 'e3-setup', selectedScenarioId: 'c1' }))
+    expect([disabled('MENU'), disabled('BACK'), disabled('START'), disabled('PAUSE'), disabled('ABORT')]).toEqual([false, false, false, true, true])
+
+    act(() => useSimulator.setState({ step: 'e4-scan', scanPlayback: 'playing' }))
+    fireEvent.click(screen.getByRole('button', { name: 'PAUSE' }))
+    expect([disabled('MENU'), disabled('BACK'), disabled('START'), disabled('RESUME'), disabled('ABORT')]).toEqual([true, true, true, false, false])
+
+    act(() => useSimulator.setState({ step: 'e5-result', scanPlayback: 'idle' }))
+    expect([disabled('MENU'), disabled('BACK'), disabled('START'), disabled('PAUSE'), disabled('ABORT')]).toEqual([false, false, true, true, true])
+
+    act(() => useSimulator.setState({ step: 'e7-replay', replayTarget: null }))
+    expect([disabled('MENU'), disabled('BACK'), disabled('START'), disabled('PAUSE'), disabled('ABORT')]).toEqual([false, false, true, true, true])
+  })
+
+  it('Replay publica GNSS e WARNING a partir da telemetria histórica', async () => {
+    const { container } = render(<GSFSOperatorTablet />)
+    powerOn()
+    act(() => useSimulator.setState({ step: 'e7-replay', selectedScenarioId: 'c1', replayTarget: 'c1', gnssStatus: 'FIX' }))
+    await waitFor(() => expect(useSimulator.getState().gnssStatus).toBe('NO FIX'))
+    expect(container.querySelector('[data-tone="gnss"]')?.getAttribute('data-mode')).toBe('no-fix')
+    expect(container.querySelector('[data-tone="warning"]')?.classList.contains('is-on')).toBe(true)
   })
 })

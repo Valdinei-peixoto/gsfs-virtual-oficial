@@ -40,11 +40,12 @@ export function guardOperatorCommand(
 
   switch (command) {
     case 'MENU':
+      if (['CONFIGURING', 'RESULT', 'REPLAY', 'EXPORTING'].includes(state)) return { accepted: true }
       return state === 'BOOTING'
         ? { accepted: false, reason: 'MENU INDISPONÍVEL — INICIALIZAÇÃO EM CURSO' }
         : state === 'SCANNING' || state === 'PAUSED'
           ? { accepted: false, reason: 'MENU INDISPONÍVEL — ABORTE OU CONCLUA A VARREDURA' }
-          : { accepted: true }
+          : { accepted: false, reason: 'MENU JÁ ESTÁ ATIVO' }
     case 'BACK':
       return ['CONFIGURING', 'RESULT', 'REPLAY', 'EXPORTING'].includes(state)
         ? { accepted: true }

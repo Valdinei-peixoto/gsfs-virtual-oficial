@@ -83,19 +83,20 @@ export function GSFSOperatorTablet() {
     if (!powered) return []
     switch (step) {
       case 'e2-menu': return [{ id: 'new-operation' as const, label: 'NOVA OP.' }, { id: 'replay' as const, label: 'REPLAY' }]
-      case 'e3-setup': return [{ id: 'back' as const, label: 'VOLTAR' }, { id: 'start' as const, label: 'INICIAR' }]
-      case 'e4-scan': return [{ id: 'pause' as const, label: operationalState === 'PAUSED' ? 'RETOMAR' : 'PAUSAR' }, { id: 'abort' as const, label: 'ABORTAR', danger: true }]
+      case 'e3-setup': return []
+      case 'e4-scan': return []
       case 'e5-result': return [{ id: 'new-operation' as const, label: 'NOVA OP.' }, { id: 'replay' as const, label: 'REPLAY' }, { id: 'export' as const, label: 'EXPORTAR' }]
-      case 'e6-export': return [{ id: 'back' as const, label: 'VOLTAR' }]
-      case 'e7-replay': return [{ id: 'home' as const, label: 'MENU' }]
+      case 'e6-export': return []
+      case 'e7-replay': return []
       default: return []
     }
-  }, [operationalState, powered, step])
+  }, [powered, step])
 
   const isReady = ['READY', 'CONFIGURING', 'RESULT'].includes(operationalState)
   const isRecording = operationalState === 'SCANNING' || operationalState === 'PAUSED'
   const persistentGnss: GnssStatus = operationalState === 'BOOTING' ? 'ACQUIRING' : gnssStatus
-  const hasWarning = isRecording && persistentGnss === 'NO FIX'
+  const hasWarning = (isRecording || operationalState === 'REPLAY') && persistentGnss === 'NO FIX'
+  const commandEnabled = (command: OperatorCommand) => guardOperatorCommand(command, operationalState, Boolean(selectedScenarioId)).accepted
 
   return <main className="gsfs-tablet-stage" data-powered={powered} data-operational-state={operationalState}>
     <div className="gsfs-tablet-mount" aria-hidden="true"><span className="gsfs-tablet-mount-arm" /><span className="gsfs-tablet-mount-clamp" /></div>
@@ -117,14 +118,14 @@ export function GSFSOperatorTablet() {
       </div>
       <aside className="gsfs-tablet-hardkeys" aria-label="Controles físicos do tablet">
         <TabletControl id="power" label="POWER" icon={<Power size={18} />} active={powered} onPress={togglePower} /><div className="gsfs-tablet-hardkeys-rule" />
-        <TabletControl id="home" label="MENU" icon={<House size={18} />} disabled={!powered} onPress={() => runCommand('home')} />
-        <TabletControl id="back" label="BACK" icon={<ArrowLeft size={18} />} disabled={!powered} onPress={() => runCommand('back')} />
-        <TabletControl id="start" label="START" icon={<Play size={18} />} disabled={!powered || operationalState === 'SCANNING' || operationalState === 'PAUSED'} active={operationalState === 'CONFIGURING' && Boolean(selectedScenarioId)} onPress={() => runCommand('start')} />
-        <TabletControl id="pause" label={operationalState === 'PAUSED' ? 'RESUME' : 'PAUSE'} icon={operationalState === 'PAUSED' ? <Play size={18} /> : <Pause size={18} />} disabled={!powered} active={operationalState === 'PAUSED'} onPress={() => runCommand('pause')} />
-        <TabletControl id="abort" label="ABORT" icon={<CircleStop size={18} />} disabled={!powered} danger onPress={() => runCommand('abort')} />
+        <TabletControl id="home" label="MENU" icon={<House size={18} />} disabled={!commandEnabled('MENU')} onPress={() => runCommand('home')} />
+        <TabletControl id="back" label="BACK" icon={<ArrowLeft size={18} />} disabled={!commandEnabled('BACK')} onPress={() => runCommand('back')} />
+        <TabletControl id="start" label="START" icon={<Play size={18} />} disabled={!commandEnabled('START')} active={operationalState === 'CONFIGURING' && Boolean(selectedScenarioId)} onPress={() => runCommand('start')} />
+        <TabletControl id="pause" label={operationalState === 'PAUSED' ? 'RESUME' : 'PAUSE'} icon={operationalState === 'PAUSED' ? <Play size={18} /> : <Pause size={18} />} disabled={!commandEnabled(operationalState === 'PAUSED' ? 'RESUME' : 'PAUSE')} active={operationalState === 'PAUSED'} onPress={() => runCommand('pause')} />
+        <TabletControl id="abort" label="ABORT" icon={<CircleStop size={18} />} disabled={!commandEnabled('ABORT')} danger onPress={() => runCommand('abort')} />
       </aside>
       <footer className="gsfs-tablet-softkeys" aria-label="Softkeys contextuais">
-        {[0, 1, 2, 3].map((index) => { const key = softKeys[index]; return key ? <TabletControl key={key.id} id={`soft-${index + 1}`} label={key.label} danger={'danger' in key && key.danger} active={key.id === 'pause' && operationalState === 'PAUSED'} onPress={() => runCommand(key.id)} /> : <span className="gsfs-tablet-softkey-empty" key={index} aria-hidden="true">F{index + 1}</span> })}
+        {[0, 1, 2, 3].map((index) => { const key = softKeys[index]; return key ? <TabletControl key={key.id} id={`soft-${index + 1}`} label={key.label} danger={Boolean('danger' in key && key.danger)} onPress={() => runCommand(key.id)} /> : <span className="gsfs-tablet-softkey-empty" key={index} aria-hidden="true">F{index + 1}</span> })}
       </footer>
     </section>
   </main>
