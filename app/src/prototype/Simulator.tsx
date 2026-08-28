@@ -7,6 +7,7 @@ import { E4Scan } from './steps/E4Scan'
 import { E5Result } from './steps/E5Result'
 import { E6Export } from './steps/E6Export'
 import { E7Replay } from './steps/E7Replay'
+import { SimulatorPresentationProvider } from './presentation'
 import './shell/transition.css'
 
 function renderStep(step: StepId): ReactNode {
@@ -21,13 +22,19 @@ function renderStep(step: StepId): ReactNode {
   }
 }
 
-export function Simulator() {
+export function Simulator({ embeddedInOperatorTablet = false }: { embeddedInOperatorTablet?: boolean }) {
   const step = useSimulator((s) => s.step)
   // `key={step}` remonta a etapa a cada transição → a animação de entrada
   // (fade + leve zoom) toca em toda troca de etapa (ex.: boot → menu).
   return (
-    <div className="pt-transition" key={step}>
-      {renderStep(step)}
-    </div>
+    <SimulatorPresentationProvider embeddedInOperatorTablet={embeddedInOperatorTablet}>
+      <div
+        className="pt-transition"
+        data-embedded-in-operator-tablet={embeddedInOperatorTablet || undefined}
+        key={step}
+      >
+        {renderStep(step)}
+      </div>
+    </SimulatorPresentationProvider>
   )
 }

@@ -168,6 +168,16 @@
   height: 100%;
   min-height: 0;
 }
+.gsfs-tablet-display .pt-screen-top {
+  overflow: hidden;
+}
+.gsfs-tablet-display .pt-screen-brand,
+.gsfs-tablet-display .pt-screen-title {
+  min-width: 0;
+}
+.gsfs-tablet-display .pt-screen-logo {
+  object-fit: contain;
+}
 .gsfs-tablet-display-glass {
   position: absolute;
   inset: 0;

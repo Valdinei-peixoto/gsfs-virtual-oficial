@@ -54,6 +54,31 @@ describe('GSFSOperatorTablet', () => {
     expect(useSimulator.getState().step).toBe('e7-replay')
   })
 
+  it('F1 NOVA OP. conecta o menu embedded à configuração', () => {
+    render(<GSFSOperatorTablet />)
+    powerOn()
+    act(() => useSimulator.getState().goTo('e2-menu'))
+    fireEvent.click(screen.getByRole('button', { name: 'NOVA OP.' }))
+    expect(useSimulator.getState().step).toBe('e3-setup')
+  })
+
+  it('remove CTAs internos concorrentes no modo embedded', () => {
+    render(<GSFSOperatorTablet />)
+    powerOn()
+
+    act(() => useSimulator.setState({ step: 'e3-setup' }))
+    expect(screen.queryByRole('button', { name: /Iniciar varredura/i })).toBeNull()
+    expect(screen.getByText(/START \/ F2/)).toBeTruthy()
+
+    act(() => useSimulator.setState({ step: 'e4-scan', selectedScenarioId: 'c1' }))
+    expect(screen.queryByText('AÇÕES')).toBeNull()
+
+    act(() => useSimulator.setState({ step: 'e5-result', selectedScenarioId: 'c1' }))
+    expect(screen.queryByText('Exportar →')).toBeNull()
+    expect(screen.queryByText('Nova operação')).toBeNull()
+    expect(screen.getByText('F3')).toBeTruthy()
+  })
+
   it('EXPORT usa a ação existente no resultado', () => {
     render(<GSFSOperatorTablet />)
     powerOn()

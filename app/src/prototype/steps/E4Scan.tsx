@@ -3,11 +3,13 @@ import { Screen } from '../shell/Screen'
 import { EdgeTab, Button } from '../../ui'
 import { useSimulator } from '../store'
 import { useScan } from '../sim/useScan'
+import { useEmbeddedInOperatorTablet } from '../presentation'
 import { ScanView } from '../sim/ScanView'
 import { getScenario } from '../data/scenarios'
 import './E4Scan.css'
 
 export function E4Scan() {
+  const embeddedInOperatorTablet = useEmbeddedInOperatorTablet()
   const goTo = useSimulator((s) => s.goTo)
   const abort = useSimulator((s) => s.abort)
   const selectedScenarioId = useSimulator((s) => s.selectedScenarioId)
@@ -87,7 +89,7 @@ export function E4Scan() {
         `SOLO: ${scenario.soil}`,
       ]}
       edge={
-        !sheet && !confirm ? (
+        !embeddedInOperatorTablet && !sheet && !confirm ? (
           <EdgeTab side="right" onClick={openSheet} aria-label="Abrir menu de ações">AÇÕES</EdgeTab>
         ) : undefined
       }
@@ -95,7 +97,7 @@ export function E4Scan() {
       <ScanView state={scan} />
 
       {/* Sheet lateral com as ações */}
-      {sheet && (
+      {!embeddedInOperatorTablet && sheet && (
         <>
           <div className="e4-overlay" onClick={closeSheet} />
           <div className="e4-sheet">
@@ -118,7 +120,7 @@ export function E4Scan() {
       )}
 
       {/* Modal de confirmação — centralizado na tela (sobre o sheet), por cenário */}
-      {confirm && (
+      {!embeddedInOperatorTablet && confirm && (
         <div className="e4-modal-overlay" onClick={() => setConfirm(null)}>
           <div className="e4-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             {confirm === 'restart' ? (

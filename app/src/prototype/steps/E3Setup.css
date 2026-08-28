@@ -159,3 +159,20 @@
   align-items: center;
   margin-top: auto;
 }
+
+.e3-tablet-guide {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 8px 12px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font: 600 11px/1.2 var(--font-secondary);
+  letter-spacing: 0.06em;
+}
+
+.e3-tablet-guide strong { color: var(--color-primary); }
+.e3-tablet-guide .is-ready { color: var(--color-success); }
+.e3-tablet-guide .is-pending { color: var(--color-text-muted); }

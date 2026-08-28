@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button, Field, Select, Segmented, NumberField, GnssMap } from '../../ui'
 import { Screen } from '../shell/Screen'
 import { useSimulator } from '../store'
+import { useEmbeddedInOperatorTablet } from '../presentation'
 import { SCENARIOS, getScenario } from '../data/scenarios'
 import type { ScenarioId, Soil, Modality, Application } from '../data/types'
 import './E3Setup.css'
@@ -54,6 +55,7 @@ const SCENARIO_OPTIONS = [
 // ---- Main component ----------------------------------------------------
 
 export function E3Setup() {
+  const embeddedInOperatorTablet = useEmbeddedInOperatorTablet()
   const selectScenario = useSimulator((s) => s.selectScenario)
   const goTo = useSimulator((s) => s.goTo)
   const startMission = useSimulator((s) => s.startMission)
@@ -223,18 +225,27 @@ export function E3Setup() {
         </div>
 
         {/* ---- Actions bar ---- */}
-        <div className="e3-actions-bar">
-          <Button variant="secondary" onClick={() => goTo('e2-menu')}>
-            ← Voltar ao menu
-          </Button>
-          <Button
-            disabled={isManual}
-            title={isManual ? 'Selecione um cenário para iniciar' : undefined}
-            onClick={() => !isManual && startMission()}
-          >
-            Iniciar varredura →
-          </Button>
-        </div>
+        {embeddedInOperatorTablet ? (
+          <div className="e3-tablet-guide" role="status">
+            <span><strong>F1</strong> VOLTAR</span>
+            <span className={isManual ? 'is-pending' : 'is-ready'}>
+              <strong>START / F2</strong> {isManual ? 'SELECIONE UM CENÁRIO' : 'PRONTO PARA INICIAR'}
+            </span>
+          </div>
+        ) : (
+          <div className="e3-actions-bar">
+            <Button variant="secondary" onClick={() => goTo('e2-menu')}>
+              ← Voltar ao menu
+            </Button>
+            <Button
+              disabled={isManual}
+              title={isManual ? 'Selecione um cenário para iniciar' : undefined}
+              onClick={() => !isManual && startMission()}
+            >
+              Iniciar varredura →
+            </Button>
+          </div>
+        )}
       </div>
     </Screen>
   )

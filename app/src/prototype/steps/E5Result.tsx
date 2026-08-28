@@ -5,6 +5,7 @@ import { useSimulator } from '../store'
 import { getScenario } from '../data/scenarios'
 import { RECORD_META, liveSessionId } from '../data/records'
 import { SubsurfaceBlock } from '../block3d/SubsurfaceBlock'
+import { useEmbeddedInOperatorTablet } from '../presentation'
 import './E5Result.css'
 
 function formatDepth(d: number): string {
@@ -13,6 +14,7 @@ function formatDepth(d: number): string {
 }
 
 export function E5Result() {
+  const embeddedInOperatorTablet = useEmbeddedInOperatorTablet()
   const newOperation = useSimulator((s) => s.newOperation)
   const replayCurrent = useSimulator((s) => s.replayCurrent)
   const exportCurrent = useSimulator((s) => s.exportCurrent)
@@ -107,11 +109,19 @@ export function E5Result() {
       </div>
 
       {/* ---- Barra de ações ---- */}
-      <div className="e5-actions">
-        <Button variant="ghost" onClick={() => newOperation()}>Nova operação</Button>
-        <Button variant="secondary" onClick={() => replayCurrent()}>Replay</Button>
-        <Button variant="primary" onClick={() => exportCurrent()}>Exportar →</Button>
-      </div>
+      {embeddedInOperatorTablet ? (
+        <div className="e5-tablet-guide" role="status">
+          <span><strong>F1</strong> NOVA OP.</span>
+          <span><strong>F2</strong> REPLAY</span>
+          <span><strong>F3</strong> EXPORTAR</span>
+        </div>
+      ) : (
+        <div className="e5-actions">
+          <Button variant="ghost" onClick={() => newOperation()}>Nova operação</Button>
+          <Button variant="secondary" onClick={() => replayCurrent()}>Replay</Button>
+          <Button variant="primary" onClick={() => exportCurrent()}>Exportar →</Button>
+        </div>
+      )}
       </div>
     </Screen>
   )

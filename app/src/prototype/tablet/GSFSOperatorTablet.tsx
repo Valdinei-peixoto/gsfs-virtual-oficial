@@ -120,7 +120,8 @@ export function GSFSOperatorTablet() {
         abort()
         return { accepted: true }
       case 'new-operation':
-        newOperation()
+        if (step === 'e2-menu') goTo('e3-setup')
+        else newOperation()
         return { accepted: true }
       case 'replay':
         if (step === 'e2-menu') {
@@ -217,7 +218,7 @@ export function GSFSOperatorTablet() {
         <div className={`gsfs-tablet-display${powered ? ' is-powered' : ''}`}>
           <div className="gsfs-tablet-display-glass" aria-hidden="true" />
           {powered ? (
-            <Simulator />
+            <Simulator embeddedInOperatorTablet />
           ) : (
             <div className="gsfs-tablet-off" role="status">
               <img src={import.meta.env.BASE_URL + 'logos/GSFS_Logo_Icon_Mono_White.svg'} alt="" />

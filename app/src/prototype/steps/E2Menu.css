@@ -47,6 +47,35 @@
   gap: var(--space-6);
 }
 
+.e2-tablet-guide {
+  width: min(720px, 100%);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.e2-tablet-guide > div {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 3px 12px;
+  padding: 14px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.e2-tablet-guide span {
+  grid-row: 1 / 3;
+  color: var(--color-primary);
+  font: 700 11px/1 var(--font-secondary);
+  letter-spacing: 0.1em;
+}
+
+.e2-tablet-guide strong { font-size: 14px; letter-spacing: 0.05em; }
+.e2-tablet-guide small { color: var(--color-text-muted); font-size: 11px; }
+
 /* ---- Barra de status inferior (Chip do UI Kit) ---- */
 .e2-status {
   display: flex;

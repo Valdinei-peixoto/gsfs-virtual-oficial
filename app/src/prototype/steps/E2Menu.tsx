@@ -1,6 +1,7 @@
 import { ActionCard, Chip } from '../../ui'
 import { Screen } from '../shell/Screen'
 import { useSimulator } from '../store'
+import { useEmbeddedInOperatorTablet } from '../presentation'
 import './E2Menu.css'
 
 const actions = [
@@ -26,6 +27,7 @@ const statusItems: [string, string][] = [
 ]
 
 export function E2Menu() {
+  const embeddedInOperatorTablet = useEmbeddedInOperatorTablet()
   const goTo = useSimulator((s) => s.goTo)
   const openReplayList = useSimulator((s) => s.openReplayList)
 
@@ -46,17 +48,24 @@ export function E2Menu() {
         </div>
 
         {/* Cards de ação */}
-        <div className="e2-actions">
-          {actions.map((a) => (
-            <ActionCard
-              key={a.k}
-              index={a.k}
-              title={a.name}
-              description={a.desc}
-              onClick={() => (a.step === 'e7-replay' ? openReplayList() : goTo(a.step))}
-            />
-          ))}
-        </div>
+        {embeddedInOperatorTablet ? (
+          <div className="e2-tablet-guide" aria-label="Comandos disponíveis no console do tablet">
+            <div><span>F1</span><strong>NOVA OPERAÇÃO</strong><small>Configurar missão e cenário</small></div>
+            <div><span>F2</span><strong>REPLAY</strong><small>Abrir registros gravados</small></div>
+          </div>
+        ) : (
+          <div className="e2-actions">
+            {actions.map((a) => (
+              <ActionCard
+                key={a.k}
+                index={a.k}
+                title={a.name}
+                description={a.desc}
+                onClick={() => (a.step === 'e7-replay' ? openReplayList() : goTo(a.step))}
+              />
+            ))}
+          </div>
+        )}
 
         {/* Status inferior */}
         <div className="e2-status">
