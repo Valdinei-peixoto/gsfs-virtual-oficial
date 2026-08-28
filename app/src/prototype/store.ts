@@ -7,6 +7,7 @@ export type StepId =
 
 export type ScanCommand = 'play' | 'pause' | 'restart'
 export type ScanPlayback = 'idle' | 'playing' | 'paused'
+export type GnssStatus = 'ACQUIRING' | 'FIX' | 'NO FIX'
 
 const DEFAULT_CONFIG: MissionConfig = {
   soil: 'rochoso',
@@ -26,6 +27,7 @@ export interface SimulatorState {
   exportSource: 'mission' | 'archive'
   scanCommand: { id: number; type: ScanCommand } | null
   scanPlayback: ScanPlayback
+  gnssStatus: GnssStatus
   goTo: (step: StepId) => void
   selectScenario: (id: ScenarioId) => void
   startMission: () => void
@@ -42,6 +44,7 @@ export interface SimulatorState {
   requestScanCommand: (type: ScanCommand) => void
   clearScanCommand: () => void
   setScanPlayback: (state: ScanPlayback) => void
+  setGnssStatus: (status: GnssStatus) => void
   reset: () => void
 }
 
@@ -54,11 +57,12 @@ export const useSimulator = create<SimulatorState>((set) => ({
   exportSource: 'mission',
   scanCommand: null,
   scanPlayback: 'idle',
+  gnssStatus: 'FIX',
   goTo: (step) => set({ step }),
   selectScenario: (id) => set({ selectedScenarioId: id }),
   startMission: () => set({ step: 'e4-scan' }),
-  abort: () => set({ step: 'e2-menu', record: null }),                       // D-015
-  newOperation: () => set({ step: 'e2-menu', selectedScenarioId: null, record: null, replayTarget: null, exportSource: 'mission' }),
+  abort: () => set({ step: 'e2-menu', record: null, scanCommand: null, scanPlayback: 'idle', gnssStatus: 'FIX' }), // D-015
+  newOperation: () => set({ step: 'e2-menu', selectedScenarioId: null, record: null, replayTarget: null, exportSource: 'mission', scanCommand: null, scanPlayback: 'idle', gnssStatus: 'FIX' }),
   replayCurrent: () => set((s) => ({ step: 'e7-replay', replayTarget: s.selectedScenarioId })),
   openReplayList: () => set({ step: 'e7-replay', replayTarget: null }),
   exportCurrent: () => set({ step: 'e6-export', exportSource: 'mission' }),
@@ -66,8 +70,9 @@ export const useSimulator = create<SimulatorState>((set) => ({
   requestScanCommand: (type) => set((s) => ({ scanCommand: { id: (s.scanCommand?.id ?? 0) + 1, type } })),
   clearScanCommand: () => set({ scanCommand: null }),
   setScanPlayback: (scanPlayback) => set({ scanPlayback }),
+  setGnssStatus: (gnssStatus) => set({ gnssStatus }),
   reset: () => set({
     step: 'e1-boot', selectedScenarioId: null, record: null, config: DEFAULT_CONFIG,
-    replayTarget: null, exportSource: 'mission', scanCommand: null, scanPlayback: 'idle',
+    replayTarget: null, exportSource: 'mission', scanCommand: null, scanPlayback: 'idle', gnssStatus: 'FIX',
   }),
 }))

@@ -143,6 +143,20 @@
   box-shadow: 0 0 10px rgba(0,182,200,0.65), inset 0 1px rgba(255,255,255,0.5);
 }
 .gsfs-tablet-lamp[data-tone='record'].is-on .gsfs-tablet-lamp-light { animation: gsfs-record-pulse 1.4s ease-in-out infinite; }
+.gsfs-tablet-lamp[data-tone='record'][data-mode='paused'].is-on .gsfs-tablet-lamp-light {
+  animation: none;
+  opacity: 0.48;
+  box-shadow: 0 0 5px rgba(55,211,118,0.35), inset 0 1px rgba(255,255,255,0.35);
+}
+.gsfs-tablet-lamp[data-tone='gnss'][data-mode='acquiring'].is-on .gsfs-tablet-lamp-light {
+  background: #d9a62e; border-color: #ffe196; box-shadow: 0 0 8px rgba(217,166,46,0.55);
+}
+.gsfs-tablet-lamp[data-tone='gnss'][data-mode='no-fix'].is-on .gsfs-tablet-lamp-light {
+  background: #d05d4e; border-color: #ffafa5; box-shadow: 0 0 8px rgba(208,93,78,0.58);
+}
+.gsfs-tablet-lamp[data-tone='warning'].is-on .gsfs-tablet-lamp-light {
+  background: var(--color-warning); border-color: #ffe7a3; box-shadow: 0 0 10px rgba(246,190,48,0.65);
+}
 .gsfs-tablet-step { min-width: 70px; color: var(--tablet-accent); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-align: right; }
 .gsfs-tablet-display {
   grid-column: 1;
@@ -200,7 +214,7 @@
 .gsfs-tablet-off img { width: 54px; height: 54px; opacity: 0.18; }
 .gsfs-tablet-off span { font-size: 12px; }
 .gsfs-tablet-off small { font-size: 10px; color: #41494d; letter-spacing: 0.08em; }
-.gsfs-tablet-rejection {
+.gsfs-tablet-feedback {
   position: absolute;
   left: 50%;
   bottom: 18px;
@@ -208,16 +222,17 @@
   transform: translateX(-50%);
   max-width: calc(100% - 40px);
   padding: 9px 16px;
-  border: 1px solid var(--color-warning);
+  border: 1px solid var(--color-success);
   border-radius: 4px;
   background: rgba(31,24,8,0.96);
-  color: var(--color-warning);
+  color: var(--color-success);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
   box-shadow: 0 8px 24px rgba(0,0,0,0.45);
   animation: gsfs-rejected 180ms ease-out both;
 }
+.gsfs-tablet-feedback.is-rejected { border-color: var(--color-warning); background: rgba(31,24,8,0.96); color: var(--color-warning); }
 .gsfs-tablet-hardkeys {
   grid-column: 2;
   grid-row: 2 / 4;
@@ -318,6 +333,6 @@
   .gsfs-tablet-display .pt-screen-body { padding: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gsfs-tablet-display.is-powered, .gsfs-tablet-rejection, .gsfs-tablet-lamp[data-tone='record'].is-on .gsfs-tablet-lamp-light { animation: none; }
+  .gsfs-tablet-display.is-powered, .gsfs-tablet-feedback, .gsfs-tablet-lamp[data-tone='record'].is-on .gsfs-tablet-lamp-light { animation: none; }
   .gsfs-tablet-control { transition: none; }
 }

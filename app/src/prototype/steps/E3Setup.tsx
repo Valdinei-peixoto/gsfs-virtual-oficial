@@ -60,6 +60,7 @@ export function E3Setup() {
   const goTo = useSimulator((s) => s.goTo)
   const startMission = useSimulator((s) => s.startMission)
   const selectedScenarioId = useSimulator((s) => s.selectedScenarioId)
+  const gnssStatus = useSimulator((s) => s.gnssStatus)
 
   // local state: which select option is chosen (may be 'manual' or a ScenarioId)
   const [selValue, setSelValue] = useState<string>(selectedScenarioId ?? 'manual')
@@ -122,7 +123,7 @@ export function E3Setup() {
     <Screen
       title="CONFIGURAÇÃO DE MISSÃO"
       subtitle="SETUP DE OPERAÇÃO"
-      meta={['VERSÃO: GSFS 1.0', 'MODO: SETUP', 'GNSS: FIX']}
+      meta={['VERSÃO: GSFS 1.0', 'MODO: SETUP', `GNSS: ${gnssStatus}`]}
     >
       <div className="e3-setup">
 
@@ -207,7 +208,7 @@ export function E3Setup() {
                 <div className="e3-ctx-row">
                   <span className="e3-ctx-row-label">Posicionamento</span>
                   <strong className="e3-ctx-row-value e3-ctx-row-value--primary">
-                    FIX · 12 satélites
+                    {gnssStatus}{gnssStatus === 'FIX' ? ' · 12 satélites' : ''}
                   </strong>
                 </div>
                 {!isManual && scenario && (
@@ -218,7 +219,7 @@ export function E3Setup() {
                 )}
               </div>
               <div className="e3-ctx-map">
-                <GnssMap lat="−23,5489°" lng="−46,6388°" satellites={12} fix="FIX" />
+                <GnssMap lat="−23,5489°" lng="−46,6388°" satellites={gnssStatus === 'FIX' ? 12 : 0} fix={gnssStatus === 'ACQUIRING' ? 'FLOAT' : gnssStatus} />
               </div>
             </div>
           </div>

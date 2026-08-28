@@ -19,23 +19,20 @@ const actions = [
   },
 ]
 
-const statusItems: [string, string][] = [
-  ['SISTEMA', 'PRONTO'],
-  ['BATERIA', '98%'],
-  ['SENSORES', '4 / 4 OK'],
-  ['GNSS', 'FIX'],
-]
-
 export function E2Menu() {
   const embeddedInOperatorTablet = useEmbeddedInOperatorTablet()
   const goTo = useSimulator((s) => s.goTo)
   const openReplayList = useSimulator((s) => s.openReplayList)
+  const gnssStatus = useSimulator((s) => s.gnssStatus)
+  const statusItems: [string, string][] = [
+    ['SISTEMA', 'PRONTO'], ['BATERIA', '98%'], ['SENSORES', '4 / 4 OK'], ['GNSS', gnssStatus],
+  ]
 
   return (
     <Screen
       title="MENU PRINCIPAL"
       subtitle="GROUND SCANNING FUSION SYSTEM"
-      meta={['MODO: PRONTO', 'GNSS: FIX']}
+      meta={['MODO: PRONTO', `GNSS: ${gnssStatus}`]}
     >
       <div className="e2-body">
         {/* Logo (símbolo, sem tipografia) */}

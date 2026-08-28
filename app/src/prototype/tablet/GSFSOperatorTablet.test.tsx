@@ -105,7 +105,7 @@ describe('GSFSOperatorTablet', () => {
     powerOn()
     act(() => useSimulator.getState().goTo('e2-menu'))
     fireEvent.click(screen.getByRole('button', { name: /START/ }))
-    expect(screen.getByRole('alert').textContent).toContain('START INVÁLIDO')
+    expect(screen.getByRole('alert').textContent).toContain('START INDISPONÍVEL')
     expect(useSimulator.getState().step).toBe('e2-menu')
   })
 
@@ -115,5 +115,46 @@ describe('GSFSOperatorTablet', () => {
     expect(container.querySelector('[data-tone="power"]')?.classList.contains('is-on')).toBe(true)
     act(() => useSimulator.setState({ step: 'e4-scan', selectedScenarioId: 'c1' }))
     expect(container.querySelector('[data-tone="record"]')?.classList.contains('is-on')).toBe(true)
+  })
+
+  it('mostra feedback aceito ao iniciar e muda para SCANNING', () => {
+    const { container } = render(<GSFSOperatorTablet />)
+    powerOn()
+    act(() => useSimulator.setState({ step: 'e3-setup', selectedScenarioId: 'c1' }))
+    fireEvent.click(screen.getByRole('button', { name: /START/ }))
+    expect(screen.getByRole('status').textContent).toContain('VARREDURA INICIADA')
+    expect(container.querySelector('[data-operational-state="SCANNING"]')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /START/ }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('rejeita PAUSE fora da varredura sem alterar o estado', () => {
+    render(<GSFSOperatorTablet />)
+    powerOn()
+    act(() => useSimulator.getState().goTo('e2-menu'))
+    fireEvent.click(screen.getByRole('button', { name: 'PAUSE' }))
+    expect(screen.getByRole('alert').textContent).toContain('PAUSE INDISPONÍVEL')
+    expect(useSimulator.getState().step).toBe('e2-menu')
+  })
+
+  it('troca PAUSE por RESUME e mantém RECORD em modo pausado', () => {
+    const { container } = render(<GSFSOperatorTablet />)
+    powerOn()
+    act(() => useSimulator.setState({ step: 'e4-scan', selectedScenarioId: 'c1', scanPlayback: 'playing' }))
+    fireEvent.click(screen.getByRole('button', { name: 'PAUSE' }))
+    expect(screen.getByRole('button', { name: 'RESUME' })).toBeTruthy()
+    expect(container.querySelector('[data-tone="record"]')?.getAttribute('data-mode')).toBe('paused')
+    fireEvent.click(screen.getByRole('button', { name: 'RESUME' }))
+    expect(useSimulator.getState().scanPlayback).toBe('playing')
+    expect(screen.getByRole('status').textContent).toContain('VARREDURA RETOMADA')
+  })
+
+  it('deriva GNSS e WARNING da leitura publicada pela varredura', () => {
+    const { container } = render(<GSFSOperatorTablet />)
+    powerOn()
+    act(() => useSimulator.setState({ step: 'e4-scan', selectedScenarioId: 'c1', scanPlayback: 'playing', gnssStatus: 'NO FIX' }))
+    expect(container.querySelector('[data-tone="gnss"]')?.getAttribute('data-mode')).toBe('no-fix')
+    expect(container.querySelector('[data-tone="warning"]')?.classList.contains('is-on')).toBe(true)
+    act(() => useSimulator.setState({ gnssStatus: 'FIX' }))
+    expect(container.querySelector('[data-tone="warning"]')?.classList.contains('is-on')).toBe(false)
   })
 })
