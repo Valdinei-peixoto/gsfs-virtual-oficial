@@ -7,6 +7,7 @@ import { RECORD_META } from '../data/records'
 import type { ScenarioId } from '../data/types'
 import { useScan } from '../sim/useScan'
 import { ScanView } from '../sim/ScanView'
+import { useEmbeddedInOperatorTablet } from '../presentation'
 import { SubsurfaceBlock } from '../block3d/SubsurfaceBlock'
 import './E5Result.css' /* .e5-3d-block — mesmo container do bloco 3D da E5 */
 import './E7Replay.css'
@@ -68,6 +69,7 @@ function ReplayPlayer({
   scenarioId: ScenarioId
   onBack: () => void
 }) {
+  const embeddedInOperatorTablet = useEmbeddedInOperatorTablet()
   const [completed, setCompleted] = useState(false)
   const scan = useScan(scenarioId, { autostart: true })
   const setGnssStatus = useSimulator((s) => s.setGnssStatus)
@@ -136,7 +138,7 @@ function ReplayPlayer({
       subtitle="GROUND SCANNING FUSION SYSTEM"
       meta={[`CENÁRIO: C${scenario.n} · ${scenario.name}`, `SESSÃO: ${rec.id}`, 'MODO: REPLAY']}
       edge={
-        !completed ? (
+        !embeddedInOperatorTablet && !completed ? (
           <EdgeTab side="left" onClick={onBack} aria-label="Voltar às gravações">VOLTAR</EdgeTab>
         ) : undefined
       }

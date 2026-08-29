@@ -228,6 +228,15 @@ describe('GSFSOperatorTablet', () => {
     expect(container.querySelector('[data-tone="warning"]')?.classList.contains('is-on')).toBe(true)
   })
 
+  it('remove VOLTAR interno do Replay embedded e preserva BACK como retorno', async () => {
+    render(<GSFSOperatorTablet />)
+    powerOn()
+    act(() => useSimulator.setState({ step: 'e7-replay', selectedScenarioId: 'c1', replayTarget: 'c1' }))
+    await waitFor(() => expect(useSimulator.getState().replayPlayback).toBe('playing'))
+    expect(screen.queryByLabelText('Voltar às gravações')).toBeNull()
+    expect(screen.getByRole('button', { name: 'BACK' }).hasAttribute('disabled')).toBe(false)
+  })
+
   it('habilita PAUSE no Replay, congela a telemetria e muda para RESUME', async () => {
     const { container } = render(<GSFSOperatorTablet />)
     powerOn()
