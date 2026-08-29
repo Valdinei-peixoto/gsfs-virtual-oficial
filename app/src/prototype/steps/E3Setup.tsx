@@ -226,14 +226,7 @@ export function E3Setup() {
         </div>
 
         {/* ---- Actions bar ---- */}
-        {embeddedInOperatorTablet ? (
-          <div className="e3-tablet-guide" role="status">
-            <span><strong>BACK</strong> VOLTAR</span>
-            <span className={isManual ? 'is-pending' : 'is-ready'}>
-              <strong>START</strong> {isManual ? 'SELECIONE UM CENÁRIO' : 'PRONTO PARA INICIAR'}
-            </span>
-          </div>
-        ) : (
+        {!embeddedInOperatorTablet ? (
           <div className="e3-actions-bar">
             <Button variant="secondary" onClick={() => goTo('e2-menu')}>
               ← Voltar ao menu
@@ -246,7 +239,7 @@ export function E3Setup() {
               Iniciar varredura →
             </Button>
           </div>
-        )}
+        ) : null}
       </div>
     </Screen>
   )

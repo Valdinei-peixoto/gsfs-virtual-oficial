@@ -68,7 +68,8 @@ describe('GSFSOperatorTablet', () => {
 
     act(() => useSimulator.setState({ step: 'e3-setup' }))
     expect(screen.queryByRole('button', { name: /Iniciar varredura/i })).toBeNull()
-    expect(screen.getByText(/SELECIONE UM CENÁRIO/)).toBeTruthy()
+    expect(screen.queryByText(/BACK.*VOLTAR/)).toBeNull()
+    expect(screen.queryByText(/SELECIONE UM CENÁRIO/)).toBeNull()
 
     act(() => useSimulator.setState({ step: 'e4-scan', selectedScenarioId: 'c1' }))
     expect(screen.queryByText('AÇÕES')).toBeNull()
