@@ -5,7 +5,7 @@ export type SensorId = 'gpr' | 'emi' | 'imu' | 'gnss'
 export type EventKind =
   | 'phase' | 'subliminal' | 'detection' | 'refinement'   // 3 micro-tempos do Roteiro
   | 'false-echo' | 'discard' | 'degradation' | 'fusion'   // CA-06 (C4)
-  | 'consolidation'                                        // F3: hash / GSFS_RECORD
+  | 'consolidation' | 'sensor-state' | 'recovery'          // estado técnico / F3
 
 export interface TimelineEvent {
   t: number                                     // segundos
@@ -103,7 +103,7 @@ const c4Events: TimelineEvent[] = [
   { t: 12, kind: 'phase', label: 'F2 — Varredura principal · ruído alto ativo' },
 
   // Zona de degradação 1 — NW (t=20)
-  { t: 20, kind: 'degradation', label: 'Zona de Degradação NW', meta: 'faixa NW · BAIXA CONFIANÇA · sombreado ativo' },
+  { t: 20, kind: 'degradation', label: 'EMI · DEGRADED · Zona NW', sensors: { emi: 'DEGRADED · interferência eletromagnética' }, meta: 'faixa NW · BAIXA CONFIANÇA · sombreado ativo' },
 
   // Falso-eco 1 (t=28) → Descarte (t=32)
   { t: 28, kind: 'false-echo', label: 'Falso-eco 1 — SUSPEITA · MAGNETITA?', sensors: { emi: 'pico isolado destacado', gnss: 'marcador amarelo [?]' }, meta: 'fusão: avaliando' },
@@ -114,7 +114,7 @@ const c4Events: TimelineEvent[] = [
   { t: 48, kind: 'discard',    label: 'Descarte — Falso-eco 2', sensors: { emi: 'pico reclassificado como ruído', gnss: 'marcador riscado' }, meta: 'DESCARTADO · RUÍDO' },
 
   // Zona de degradação 2 — SE (t=50)
-  { t: 50, kind: 'degradation', label: 'Zona de Degradação SE', meta: 'faixa SE · BAIXA CONFIANÇA · sombreado ativo' },
+  { t: 50, kind: 'degradation', label: 'EMI · DEGRADED · Zona SE', sensors: { emi: 'DEGRADED · interferência eletromagnética' }, meta: 'faixa SE · BAIXA CONFIANÇA · sombreado ativo' },
 
   // Detecção confirmada — Ouro (veio) (t=75), validado por 3 sensores via fusão
   { t: 73, kind: 'subliminal', targetRef: 'Ouro (veio)', label: 'Ouro real', sensors: { gpr: 'hipérbole definida (ângulo ~50°)', emi: 'EMI responde positivamente — validação cruzada' }, meta: 'confiança subindo · fusão estabilizando' },

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { GSFSOperatorTablet } from './GSFSOperatorTablet'
 import { useSimulator } from '../store'
+import { READY_SENSOR_STATES } from '../sensors/sensorStateEngine'
 
 beforeEach(() => useSimulator.getState().reset())
 afterEach(() => cleanup())
@@ -153,7 +154,7 @@ describe('GSFSOperatorTablet', () => {
     act(() => useSimulator.setState({ step: 'e4-scan', selectedScenarioId: 'c1', scanPlayback: 'playing', gnssStatus: 'NO FIX' }))
     expect(container.querySelector('[data-tone="gnss"]')?.getAttribute('data-mode')).toBe('no-fix')
     expect(container.querySelector('[data-tone="warning"]')?.classList.contains('is-on')).toBe(true)
-    act(() => useSimulator.setState({ gnssStatus: 'FIX' }))
+    act(() => useSimulator.setState({ gnssStatus: 'FIX', sensorStates: { ...READY_SENSOR_STATES, gpr: 'ACQUIRING', emi: 'ACQUIRING', imu: 'ACQUIRING', gnss: 'ACQUIRING' } }))
     expect(container.querySelector('[data-tone="warning"]')?.classList.contains('is-on')).toBe(false)
   })
 
@@ -278,7 +279,7 @@ describe('GSFSOperatorTablet', () => {
     powerOn()
     act(() => useSimulator.setState({
       step: 'e7-replay', replayTarget: null, replayPlayback: 'completed',
-      replayTelemetry: { elapsedSec: 95, durationSec: 95, progress: 100, detections: 2, logEntries: 6 },
+      replayTelemetry: { elapsedSec: 95, durationSec: 95, progress: 100, detections: 2, logEntries: 6, sensorStates: READY_SENSOR_STATES },
     }))
     expect(screen.getByRole('button', { name: 'PAUSE' }).hasAttribute('disabled')).toBe(true)
     expect(screen.getByText('CONCLUÍDO')).toBeTruthy()
@@ -289,7 +290,7 @@ describe('GSFSOperatorTablet', () => {
     powerOn()
     act(() => useSimulator.setState({
       step: 'e7-replay', replayTarget: null, replayPlayback: 'paused',
-      replayTelemetry: { elapsedSec: 42, durationSec: 95, progress: 44, detections: 1, logEntries: 3 },
+      replayTelemetry: { elapsedSec: 42, durationSec: 95, progress: 44, detections: 1, logEntries: 3, sensorStates: READY_SENSOR_STATES },
     }))
     expect(screen.getByText('PAUSADO')).toBeTruthy()
     expect(screen.getByText('1×')).toBeTruthy()

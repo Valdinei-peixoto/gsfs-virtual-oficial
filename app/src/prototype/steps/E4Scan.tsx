@@ -17,6 +17,7 @@ export function E4Scan() {
   const clearScanCommand = useSimulator((s) => s.clearScanCommand)
   const setScanPlayback = useSimulator((s) => s.setScanPlayback)
   const setGnssStatus = useSimulator((s) => s.setGnssStatus)
+  const setSensorStates = useSimulator((s) => s.setSensorStates)
   const scenarioId = selectedScenarioId ?? 'c1'
   const scenario = getScenario(scenarioId)
 
@@ -27,7 +28,8 @@ export function E4Scan() {
 
   useEffect(() => {
     setGnssStatus(scan.gnss)
-  }, [scan.gnss, setGnssStatus])
+    setSensorStates(scan.sensorStates)
+  }, [scan.gnss, scan.sensorStates, setGnssStatus, setSensorStates])
 
   // Ponte mínima do console físico para o controlador local já existente.
   // A timeline e o useScan continuam sendo a fonte de verdade da varredura.

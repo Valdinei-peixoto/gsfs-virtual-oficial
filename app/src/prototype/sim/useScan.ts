@@ -1,10 +1,11 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import type { GprSignature, GnssMarker } from '../../ui'
 import type { ScenarioId, Modality, TargetType } from '../data/types'
 import { getScenario } from '../data/scenarios'
 import { getTimeline } from '../data/timeline'
 import type { TimelineEvent } from '../data/timeline'
 import { useTimeline } from '../engine/useTimeline'
+import { deriveSensorStates, getSensorStateLogBeats, type SensorStates } from '../sensors/sensorStateEngine'
 
 // ---------------------------------------------------------------------------
 // Pure helpers (exported for unit tests)
@@ -46,6 +47,7 @@ export type ScanState = {
   battery: number
   temp: number
   gnss: 'FIX' | 'NO FIX'
+  sensorStates: SensorStates
   /** modalidade do cenário — define a assinatura de movimento do IMU */
   modality: Modality
   /** assinaturas de GPR já reveladas (uma por achado de GPR, no seu instante) */
@@ -84,7 +86,10 @@ export function useScan(
 ): ScanState {
   const scenario = getScenario(scenarioId)
   const { durationSec } = scenario
-  const { events } = getTimeline(scenarioId)
+  const events = useMemo<TimelineEvent[]>(() => [
+    ...getTimeline(scenarioId).events,
+    ...getSensorStateLogBeats(scenarioId, scenario.fixSec),
+  ].sort((a, b) => a.t - b.t), [scenario.fixSec, scenarioId])
 
   const [detections, setDetections] = useState<ScanDetection[]>([])
   const [log, setLog] = useState<[string, string][]>([])
@@ -93,7 +98,7 @@ export function useScan(
 
   const handleEvent = useCallback((e: TimelineEvent) => {
     // Accumulate sensor notes
-    if (e.sensors && (e.kind === 'detection' || e.kind === 'subliminal' || e.kind === 'refinement')) {
+    if (e.sensors && (e.kind === 'detection' || e.kind === 'subliminal' || e.kind === 'refinement' || e.kind === 'degradation' || e.kind === 'recovery' || e.kind === 'sensor-state')) {
       setSensorNotes((prev) => ({ ...prev, ...e.sensors }))
     }
 
@@ -134,7 +139,7 @@ export function useScan(
     // Accumulate log
     const logKinds: TimelineEvent['kind'][] = [
       'phase', 'subliminal', 'detection', 'refinement',
-      'degradation', 'fusion', 'consolidation',
+      'degradation', 'recovery', 'sensor-state', 'fusion', 'consolidation',
     ]
     if (logKinds.includes(e.kind)) {
       setLog((prev) => [...prev, [formatTime(e.t), e.label ?? e.kind]])
@@ -200,6 +205,9 @@ export function useScan(
     })
   const detectionPeaks = gnssMarkers.map((m) => m.at)
 
+  const gnss = elapsed >= scenario.fixSec ? 'FIX' : 'NO FIX'
+  const sensorStates = useMemo(() => deriveSensorStates({ phase: 'acquiring', scenarioId, elapsedSec: elapsed, gnssFix: gnss === 'FIX' }), [elapsed, gnss, scenarioId])
+
   return {
     progress: Math.round(progressExact),
     progressExact,
@@ -207,7 +215,8 @@ export function useScan(
     clock,
     battery: batteryFromElapsed(elapsed, durationSec),
     temp: tempFromElapsed(elapsed, durationSec),
-    gnss: elapsed >= scenario.fixSec ? 'FIX' : 'NO FIX',
+    gnss,
+    sensorStates,
     modality: scenario.modality,
     gprSignatures,
     detectionPeaks,

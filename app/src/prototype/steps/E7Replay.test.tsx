@@ -2,11 +2,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { act, render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { E7Replay } from './E7Replay'
 import { useSimulator } from '../store'
+import { deriveSensorStates, type SensorStates } from '../sensors/sensorStateEngine'
 
 // O hook real continua sendo chamado (regras de hooks preservadas); o wrap só
 // força progress=100 quando o teste pede, para alcançar a tela de fim do
 // replay sem reproduzir os 90–135 s da sessão.
-const scanCtl = vi.hoisted(() => ({ forceComplete: false, gnss: null as null | 'FIX' | 'NO FIX' }))
+const scanCtl = vi.hoisted(() => ({ forceComplete: false, gnss: null as null | 'FIX' | 'NO FIX', sensorStates: null as SensorStates | null }))
 vi.mock('../sim/useScan', async (importOriginal) => {
   const mod = await importOriginal<typeof import('../sim/useScan')>()
   return {
@@ -14,7 +15,8 @@ vi.mock('../sim/useScan', async (importOriginal) => {
     useScan: (...args: Parameters<typeof mod.useScan>) => {
       const real = mod.useScan(...args)
       const withGnss = scanCtl.gnss ? { ...real, gnss: scanCtl.gnss } : real
-      return scanCtl.forceComplete ? { ...withGnss, progress: 100 } : withGnss
+      const withSensors = scanCtl.sensorStates ? { ...withGnss, sensorStates: scanCtl.sensorStates } : withGnss
+      return scanCtl.forceComplete ? { ...withSensors, progress: 100 } : withSensors
     },
   }
 })
@@ -22,6 +24,7 @@ vi.mock('../sim/useScan', async (importOriginal) => {
 beforeEach(() => {
   scanCtl.forceComplete = false
   scanCtl.gnss = null
+  scanCtl.sensorStates = null
   useSimulator.getState().reset()
 })
 afterEach(() => cleanup())
@@ -97,6 +100,14 @@ describe('E7Replay — tela de Replay hi-fi', () => {
     render(<E7Replay />)
     fireEvent.click(screen.getAllByText('Reproduzir')[0])
     expect(useSimulator.getState().gnssStatus).toBe(gnss)
+  })
+
+  it('publica EMI DEGRADED histórico no console e na telemetria de Replay', () => {
+    scanCtl.sensorStates = deriveSensorStates({ phase: 'acquiring', scenarioId: 'c4', elapsedSec: 25, gnssFix: true })
+    render(<E7Replay />)
+    fireEvent.click(screen.getAllByText('Reproduzir')[3])
+    expect(useSimulator.getState().sensorStates.emi).toBe('DEGRADED')
+    expect(useSimulator.getState().replayTelemetry?.sensorStates.emi).toBe('DEGRADED')
   })
 
   it('consome PAUSE e RESUME do console na mesma timeline histórica', () => {

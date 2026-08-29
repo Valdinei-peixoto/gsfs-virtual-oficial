@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { ArrowLeft, CircleStop, House, Pause, Play, Power } from 'lucide-react'
 import { Simulator } from '../Simulator'
-import { useSimulator, type GnssStatus } from '../store'
+import { useSimulator } from '../store'
 import { deriveOperationalState, guardOperatorCommand, type OperatorCommand } from './operatorTabletModel'
+import { deriveSensorStates, hasSensorWarning } from '../sensors/sensorStateEngine'
 import './GSFSOperatorTablet.css'
 
 type CommandId = 'home' | 'back' | 'start' | 'pause' | 'abort' | 'new-operation' | 'replay' | 'export'
@@ -39,6 +40,7 @@ export function GSFSOperatorTablet() {
   const exportSource = useSimulator((s) => s.exportSource)
   const scanPlayback = useSimulator((s) => s.scanPlayback)
   const gnssStatus = useSimulator((s) => s.gnssStatus)
+  const timelineSensorStates = useSimulator((s) => s.sensorStates)
   const replayPlayback = useSimulator((s) => s.replayPlayback)
   const replayTelemetry = useSimulator((s) => s.replayTelemetry)
   const reset = useSimulator((s) => s.reset)
@@ -114,12 +116,17 @@ export function GSFSOperatorTablet() {
 
   const isReady = ['READY', 'CONFIGURING', 'RESULT'].includes(operationalState)
   const isRecording = operationalState === 'SCANNING' || operationalState === 'PAUSED'
-  const persistentGnss: GnssStatus = operationalState === 'BOOTING' ? 'ACQUIRING' : gnssStatus
+  const persistentGnss = !powered ? 'OFF' : operationalState === 'BOOTING' ? 'ACQUIRING' : gnssStatus
   const isHistoricalReplay = ['REPLAY_PLAYING', 'REPLAY_PAUSED', 'REPLAY_COMPLETED'].includes(operationalState)
-  const hasWarning = (isRecording || isHistoricalReplay) && persistentGnss === 'NO FIX'
+  const displaySensorStates = !powered
+    ? deriveSensorStates({ phase: 'off' })
+    : operationalState === 'BOOTING'
+      ? deriveSensorStates({ phase: 'initializing' })
+      : (isRecording || isHistoricalReplay) ? timelineSensorStates : deriveSensorStates({ phase: 'ready' })
+  const hasWarning = (isRecording || isHistoricalReplay) && hasSensorWarning(displaySensorStates)
   const commandEnabled = (command: OperatorCommand) => guardOperatorCommand(command, operationalState, Boolean(selectedScenarioId)).accepted
 
-  return <main className="gsfs-tablet-stage" data-powered={powered} data-operational-state={operationalState}>
+  return <main className="gsfs-tablet-stage" data-powered={powered} data-operational-state={operationalState} data-emi-state={displaySensorStates.emi} data-gnss-state={displaySensorStates.gnss}>
     <div className="gsfs-tablet-mount" aria-hidden="true"><span className="gsfs-tablet-mount-arm" /><span className="gsfs-tablet-mount-clamp" /></div>
     <section className="gsfs-tablet" aria-label="GSFS Operator Tablet">
       {['tl', 'tr', 'bl', 'br'].map((corner) => <span key={corner} className={`gsfs-tablet-bumper gsfs-tablet-bumper--${corner}`} aria-hidden="true" />)}

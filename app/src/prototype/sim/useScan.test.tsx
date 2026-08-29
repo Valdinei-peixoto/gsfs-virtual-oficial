@@ -57,6 +57,14 @@ describe('useScan', () => {
     expect(result.current.gnss).toBe('FIX')
   })
 
+  it('deriva EMI DEGRADED da timeline C4 e normaliza no fim da janela', () => {
+    const { result } = renderHook(() => useScan('c4'))
+    act(() => result.current.seek(20))
+    expect(result.current.sensorStates.emi).toBe('DEGRADED')
+    act(() => result.current.seek(36))
+    expect(result.current.sensorStates.emi).toBe('ACQUIRING')
+  })
+
   it('detections accumulate after seek past detection event', () => {
     const { result } = renderHook(() => useScan('c1'))
     // C1: detection at t=35 (Magnetita) and t=60 (Ouro)

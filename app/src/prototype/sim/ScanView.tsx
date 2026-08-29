@@ -3,6 +3,7 @@ import { Progress, HudMetric, SensorPanel, SensorGraph, DetectionBadge } from '.
 import type { SensorKind, ImuMotion, GprSignature, GnssMarker } from '../../ui'
 import type { Modality } from '../data/types'
 import type { ScanState } from './useScan'
+import type { SensorOperationalState } from '../sensors/sensorStateEngine'
 import './ScanView.css'
 
 // modalidade do cenário → assinatura de movimento do IMU
@@ -27,6 +28,7 @@ function SensorPanelFull({
   emiPeaks,
   motion,
   disturbances,
+  state,
 }: {
   kind: SensorKind
   title: string
@@ -38,12 +40,13 @@ function SensorPanelFull({
   emiPeaks?: number[]
   motion?: ImuMotion
   disturbances?: number[]
+  state: SensorOperationalState
 }) {
   return (
-    <div className="sv-panel">
+    <div className={`sv-panel sv-panel--${state.toLowerCase()}`} data-sensor={kind} data-sensor-state={state}>
       <div className="sv-panel-hdr">
         <span className="sv-panel-title">{title}</span>
-        <span className="sv-panel-tag">{tag}</span>
+        <span className="sv-panel-tag">{tag} · {state}</span>
       </div>
       <div className="sv-panel-body">
         <div className="sv-panel-viz">
@@ -92,10 +95,10 @@ export function ScanView({ state, banner, controls }: ScanViewProps) {
           <HudMetric size="sm" label="GNSS" value={state.gnss} />
         </div>
         <div className="sv-hud-sensors">
-          <SensorPanel kind="gpr" state="on" compact />
-          <SensorPanel kind="emi" state="on" compact />
-          <SensorPanel kind="imu" state="on" compact />
-          <SensorPanel kind="gnss" state={state.gnss === 'FIX' ? 'on' : 'err'} compact />
+          <SensorPanel kind="gpr" state={state.sensorStates.gpr.toLowerCase() as Lowercase<SensorOperationalState>} compact />
+          <SensorPanel kind="emi" state={state.sensorStates.emi.toLowerCase() as Lowercase<SensorOperationalState>} compact />
+          <SensorPanel kind="imu" state={state.sensorStates.imu.toLowerCase() as Lowercase<SensorOperationalState>} compact />
+          <SensorPanel kind="gnss" state={state.sensorStates.gnss.toLowerCase() as Lowercase<SensorOperationalState>} compact />
         </div>
       </div>
 
@@ -122,10 +125,10 @@ export function ScanView({ state, banner, controls }: ScanViewProps) {
       <div className="sv-body">
         {/* 4-panel sensor grid */}
         <div className="sv-sensor-grid">
-          <SensorPanelFull kind="gpr" title="GPR" tag="eco / reflexão" note={state.sensorNotes.gpr} progress={state.progressExact} signatures={state.gprSignatures} />
-          <SensorPanelFull kind="emi" title="EMI" tag="condutividade" note={state.sensorNotes.emi} progress={state.progressExact} emiPeaks={state.detectionPeaks} />
-          <SensorPanelFull kind="imu" title="IMU" tag="orientação 6 eixos" note={state.sensorNotes.imu} progress={state.progressExact} motion={IMU_MOTION[state.modality]} disturbances={state.detectionPeaks} />
-          <SensorPanelFull kind="gnss" title="GNSS / RTK" tag="posicionamento" note={state.sensorNotes.gnss} progress={state.progressExact} markers={state.gnssMarkers} />
+          <SensorPanelFull kind="gpr" title="GPR" state={state.sensorStates.gpr} tag="eco / reflexão" note={state.sensorNotes.gpr} progress={state.progressExact} signatures={state.gprSignatures} />
+          <SensorPanelFull kind="emi" title="EMI" state={state.sensorStates.emi} tag="condutividade" note={state.sensorNotes.emi} progress={state.progressExact} emiPeaks={state.detectionPeaks} />
+          <SensorPanelFull kind="imu" title="IMU" state={state.sensorStates.imu} tag="orientação 6 eixos" note={state.sensorNotes.imu} progress={state.progressExact} motion={IMU_MOTION[state.modality]} disturbances={state.detectionPeaks} />
+          <SensorPanelFull kind="gnss" title="GNSS / RTK" state={state.sensorStates.gnss} tag="posicionamento" note={state.sensorNotes.gnss} progress={state.progressExact} markers={state.gnssMarkers} />
         </div>
 
         {/* Right rail */}

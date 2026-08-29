@@ -73,6 +73,7 @@ function ReplayPlayer({
   const [completed, setCompleted] = useState(false)
   const scan = useScan(scenarioId, { autostart: true })
   const setGnssStatus = useSimulator((s) => s.setGnssStatus)
+  const setSensorStates = useSimulator((s) => s.setSensorStates)
   const replayCommand = useSimulator((s) => s.replayCommand)
   const clearReplayCommand = useSimulator((s) => s.clearReplayCommand)
   const setReplayPlayback = useSimulator((s) => s.setReplayPlayback)
@@ -83,7 +84,8 @@ function ReplayPlayer({
   // O console persistente reproduz a mesma telemetria histórica do ScanView.
   useEffect(() => {
     setGnssStatus(scan.gnss)
-  }, [scan.gnss, setGnssStatus])
+    setSensorStates(scan.sensorStates)
+  }, [scan.gnss, scan.sensorStates, setGnssStatus, setSensorStates])
 
   useEffect(() => () => setGnssStatus('FIX'), [setGnssStatus])
 
@@ -115,8 +117,9 @@ function ReplayPlayer({
       progress: scan.progress,
       detections: scan.detections.length,
       logEntries: scan.log.length,
+      sensorStates: scan.sensorStates,
     })
-  }, [scan.detections.length, scan.elapsedSec, scan.log.length, scan.progress, scenario.durationSec, setReplayTelemetry])
+  }, [scan.detections.length, scan.elapsedSec, scan.log.length, scan.progress, scan.sensorStates, scenario.durationSec, setReplayTelemetry])
 
   // Fim da reprodução (barra em 100%): some o conteúdo e mostra Reiniciar/Voltar
   useEffect(() => {

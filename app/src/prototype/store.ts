@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { MissionConfig, MissionRecord, ScenarioId } from './data/types'
+import { READY_SENSOR_STATES, type SensorStates } from './sensors/sensorStateEngine'
 
 export type StepId =
   | 'e1-boot' | 'e2-menu' | 'e3-setup'
@@ -16,6 +17,7 @@ export type ReplayTelemetry = {
   progress: number
   detections: number
   logEntries: number
+  sensorStates: SensorStates
 }
 
 const DEFAULT_CONFIG: MissionConfig = {
@@ -37,6 +39,7 @@ export interface SimulatorState {
   scanCommand: { id: number; type: ScanCommand } | null
   scanPlayback: ScanPlayback
   gnssStatus: GnssStatus
+  sensorStates: SensorStates
   replayCommand: { id: number; type: ReplayCommand } | null
   replayPlayback: ReplayPlayback
   replayTelemetry: ReplayTelemetry | null
@@ -57,6 +60,7 @@ export interface SimulatorState {
   clearScanCommand: () => void
   setScanPlayback: (state: ScanPlayback) => void
   setGnssStatus: (status: GnssStatus) => void
+  setSensorStates: (states: SensorStates) => void
   requestReplayCommand: (type: ReplayCommand) => void
   clearReplayCommand: () => void
   setReplayPlayback: (state: ReplayPlayback) => void
@@ -74,14 +78,15 @@ export const useSimulator = create<SimulatorState>((set) => ({
   scanCommand: null,
   scanPlayback: 'idle',
   gnssStatus: 'FIX',
+  sensorStates: READY_SENSOR_STATES,
   replayCommand: null,
   replayPlayback: 'idle',
   replayTelemetry: null,
   goTo: (step) => set({ step }),
   selectScenario: (id) => set({ selectedScenarioId: id }),
   startMission: () => set({ step: 'e4-scan' }),
-  abort: () => set({ step: 'e2-menu', record: null, scanCommand: null, scanPlayback: 'idle', gnssStatus: 'FIX' }), // D-015
-  newOperation: () => set({ step: 'e2-menu', selectedScenarioId: null, record: null, replayTarget: null, exportSource: 'mission', scanCommand: null, scanPlayback: 'idle', gnssStatus: 'FIX', replayCommand: null, replayPlayback: 'idle', replayTelemetry: null }),
+  abort: () => set({ step: 'e2-menu', record: null, scanCommand: null, scanPlayback: 'idle', gnssStatus: 'FIX', sensorStates: READY_SENSOR_STATES }), // D-015
+  newOperation: () => set({ step: 'e2-menu', selectedScenarioId: null, record: null, replayTarget: null, exportSource: 'mission', scanCommand: null, scanPlayback: 'idle', gnssStatus: 'FIX', sensorStates: READY_SENSOR_STATES, replayCommand: null, replayPlayback: 'idle', replayTelemetry: null }),
   replayCurrent: () => set((s) => ({ step: 'e7-replay', replayTarget: s.selectedScenarioId })),
   openReplayList: () => set({ step: 'e7-replay', replayTarget: null }),
   exportCurrent: () => set({ step: 'e6-export', exportSource: 'mission' }),
@@ -90,6 +95,7 @@ export const useSimulator = create<SimulatorState>((set) => ({
   clearScanCommand: () => set({ scanCommand: null }),
   setScanPlayback: (scanPlayback) => set({ scanPlayback }),
   setGnssStatus: (gnssStatus) => set({ gnssStatus }),
+  setSensorStates: (sensorStates) => set({ sensorStates }),
   requestReplayCommand: (type) => set((s) => ({ replayCommand: { id: (s.replayCommand?.id ?? 0) + 1, type } })),
   clearReplayCommand: () => set({ replayCommand: null }),
   setReplayPlayback: (replayPlayback) => set({ replayPlayback }),
@@ -98,5 +104,6 @@ export const useSimulator = create<SimulatorState>((set) => ({
     step: 'e1-boot', selectedScenarioId: null, record: null, config: DEFAULT_CONFIG,
     replayTarget: null, exportSource: 'mission', scanCommand: null, scanPlayback: 'idle', gnssStatus: 'FIX',
     replayCommand: null, replayPlayback: 'idle', replayTelemetry: null,
+    sensorStates: READY_SENSOR_STATES,
   }),
 }))
