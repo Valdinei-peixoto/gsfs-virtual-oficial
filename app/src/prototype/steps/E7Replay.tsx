@@ -71,6 +71,10 @@ function ReplayPlayer({
   const [completed, setCompleted] = useState(false)
   const scan = useScan(scenarioId, { autostart: true })
   const setGnssStatus = useSimulator((s) => s.setGnssStatus)
+  const replayCommand = useSimulator((s) => s.replayCommand)
+  const clearReplayCommand = useSimulator((s) => s.clearReplayCommand)
+  const setReplayPlayback = useSimulator((s) => s.setReplayPlayback)
+  const setReplayTelemetry = useSimulator((s) => s.setReplayTelemetry)
   const scenario = getScenario(scenarioId)
   const rec = RECORD_META[scenarioId]
 
@@ -81,16 +85,49 @@ function ReplayPlayer({
 
   useEffect(() => () => setGnssStatus('FIX'), [setGnssStatus])
 
+  useEffect(() => {
+    setReplayPlayback('playing')
+    return () => {
+      setReplayPlayback('idle')
+      setReplayTelemetry(null)
+      clearReplayCommand()
+    }
+  }, [clearReplayCommand, setReplayPlayback, setReplayTelemetry])
+
+  useEffect(() => {
+    if (!replayCommand) return
+    if (replayCommand.type === 'pause') {
+      scan.pause()
+      setReplayPlayback('paused')
+    } else {
+      scan.play()
+      setReplayPlayback('playing')
+    }
+    clearReplayCommand()
+  }, [clearReplayCommand, replayCommand, scan.pause, scan.play, setReplayPlayback])
+
+  useEffect(() => {
+    setReplayTelemetry({
+      elapsedSec: scan.elapsedSec,
+      durationSec: scenario.durationSec,
+      progress: scan.progress,
+      detections: scan.detections.length,
+      logEntries: scan.log.length,
+    })
+  }, [scan.detections.length, scan.elapsedSec, scan.log.length, scan.progress, scenario.durationSec, setReplayTelemetry])
+
   // Fim da reprodução (barra em 100%): some o conteúdo e mostra Reiniciar/Voltar
   useEffect(() => {
     if (scan.progress < 100) return
+    setReplayPlayback('completed')
     const id = window.setTimeout(() => setCompleted(true), 600)
     return () => clearTimeout(id)
-  }, [scan.progress])
+  }, [scan.progress, setReplayPlayback])
 
   const handleRestart = () => {
     setCompleted(false)
     scan.restart()
+    setReplayPlayback('playing')
   }
 
   return (

@@ -9,7 +9,15 @@ type CommandId = 'home' | 'back' | 'start' | 'pause' | 'abort' | 'new-operation'
 type CommandResult = { accepted: true } | { accepted: false; reason: string }
 type ConsoleFeedback = { kind: 'accepted' | 'rejected'; message: string }
 type TabletControlProps = { id: string; label: string; icon?: ReactNode; disabled?: boolean; active?: boolean; danger?: boolean; onPress: () => void }
+type SoftCommand = { kind: 'command'; id: CommandId; label: string; danger?: boolean }
+type SoftInfo = { kind: 'info'; label: string; value: string }
+type SoftSlot = SoftCommand | SoftInfo
 const FEEDBACK_MS = 1800
+
+function formatReplayTime(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds))
+  return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`
+}
 
 function TabletControl({ id, label, icon, disabled = false, active = false, danger = false, onPress }: TabletControlProps) {
   return <button type="button" className={['gsfs-tablet-control', active ? 'is-active' : '', danger ? 'is-danger' : ''].filter(Boolean).join(' ')} disabled={disabled} data-control={id} onClick={onPress} aria-pressed={active || undefined}>
@@ -31,6 +39,8 @@ export function GSFSOperatorTablet() {
   const exportSource = useSimulator((s) => s.exportSource)
   const scanPlayback = useSimulator((s) => s.scanPlayback)
   const gnssStatus = useSimulator((s) => s.gnssStatus)
+  const replayPlayback = useSimulator((s) => s.replayPlayback)
+  const replayTelemetry = useSimulator((s) => s.replayTelemetry)
   const reset = useSimulator((s) => s.reset)
   const goTo = useSimulator((s) => s.goTo)
   const startMission = useSimulator((s) => s.startMission)
@@ -40,7 +50,8 @@ export function GSFSOperatorTablet() {
   const openReplayList = useSimulator((s) => s.openReplayList)
   const exportCurrent = useSimulator((s) => s.exportCurrent)
   const requestScanCommand = useSimulator((s) => s.requestScanCommand)
-  const operationalState = deriveOperationalState(powered, step, scanPlayback)
+  const requestReplayCommand = useSimulator((s) => s.requestReplayCommand)
+  const operationalState = deriveOperationalState(powered, step, scanPlayback, replayPlayback)
 
   const showFeedback = useCallback((kind: ConsoleFeedback['kind'], message: string) => {
     const next = { kind, message }
@@ -52,7 +63,7 @@ export function GSFSOperatorTablet() {
 
   const runCommand = useCallback((command: CommandId): CommandResult => {
     const commandMap: Record<CommandId, OperatorCommand> = {
-      home: 'MENU', back: 'BACK', start: 'START', pause: operationalState === 'PAUSED' ? 'RESUME' : 'PAUSE', abort: 'ABORT',
+      home: 'MENU', back: 'BACK', start: 'START', pause: operationalState === 'PAUSED' || operationalState === 'REPLAY_PAUSED' ? 'RESUME' : 'PAUSE', abort: 'ABORT',
       'new-operation': 'NEW_OPERATION', replay: 'REPLAY', export: 'EXPORT',
     }
     const guarded = guardOperatorCommand(commandMap[command], operationalState, Boolean(selectedScenarioId))
@@ -65,6 +76,8 @@ export function GSFSOperatorTablet() {
         return accept('TELA ANTERIOR CARREGADA')
       case 'start': startMission(); return accept('VARREDURA INICIADA')
       case 'pause':
+        if (operationalState === 'REPLAY_PAUSED') { requestReplayCommand('play'); return accept('REPLAY RETOMADO') }
+        if (operationalState === 'REPLAY_PLAYING') { requestReplayCommand('pause'); return accept('REPLAY PAUSADO') }
         if (operationalState === 'PAUSED') { requestScanCommand('play'); return accept('VARREDURA RETOMADA') }
         requestScanCommand('pause'); return accept('VARREDURA PAUSADA')
       case 'abort': abort(); return accept('OPERAÇÃO ABORTADA')
@@ -76,26 +89,34 @@ export function GSFSOperatorTablet() {
         return accept('REPLAY CARREGADO')
       case 'export': exportCurrent(); return accept('EXPORTAÇÃO INICIADA')
     }
-  }, [abort, accept, exportCurrent, exportSource, goTo, newOperation, openReplayList, operationalState, reject, replayCurrent, requestScanCommand, selectedScenarioId, startMission, step])
+  }, [abort, accept, exportCurrent, exportSource, goTo, newOperation, openReplayList, operationalState, reject, replayCurrent, requestReplayCommand, requestScanCommand, selectedScenarioId, startMission, step])
 
   const togglePower = useCallback(() => { reset(); setFeedback(null); setPowered((current) => !current) }, [reset])
-  const softKeys = useMemo(() => {
+  const softKeys = useMemo<SoftSlot[]>(() => {
     if (!powered) return []
     switch (step) {
-      case 'e2-menu': return [{ id: 'new-operation' as const, label: 'NOVA OP.' }, { id: 'replay' as const, label: 'REPLAY' }]
+      case 'e2-menu': return [{ kind: 'command', id: 'new-operation', label: 'NOVA OP.' }, { kind: 'command', id: 'replay', label: 'REPLAY' }]
       case 'e3-setup': return []
       case 'e4-scan': return []
-      case 'e5-result': return [{ id: 'new-operation' as const, label: 'NOVA OP.' }, { id: 'replay' as const, label: 'REPLAY' }, { id: 'export' as const, label: 'EXPORTAR' }]
+      case 'e5-result': return [{ kind: 'command', id: 'new-operation', label: 'NOVA OP.' }, { kind: 'command', id: 'replay', label: 'REPLAY' }, { kind: 'command', id: 'export', label: 'EXPORTAR' }]
       case 'e6-export': return []
-      case 'e7-replay': return []
+      case 'e7-replay':
+        if (!replayTelemetry || replayPlayback === 'idle') return []
+        return [
+          { kind: 'info', label: 'REPLAY', value: replayPlayback === 'paused' ? 'PAUSADO' : replayPlayback === 'completed' ? 'CONCLUÍDO' : 'ATIVO' },
+          { kind: 'info', label: 'VELOCIDADE', value: '1×' },
+          { kind: 'info', label: 'TEMPO', value: `${formatReplayTime(replayTelemetry.elapsedSec)} / ${formatReplayTime(replayTelemetry.durationSec)}` },
+          { kind: 'info', label: 'PROGRESSO', value: `${replayTelemetry.progress}%` },
+        ]
       default: return []
     }
-  }, [powered, step])
+  }, [powered, replayPlayback, replayTelemetry, step])
 
   const isReady = ['READY', 'CONFIGURING', 'RESULT'].includes(operationalState)
   const isRecording = operationalState === 'SCANNING' || operationalState === 'PAUSED'
   const persistentGnss: GnssStatus = operationalState === 'BOOTING' ? 'ACQUIRING' : gnssStatus
-  const hasWarning = (isRecording || operationalState === 'REPLAY') && persistentGnss === 'NO FIX'
+  const isHistoricalReplay = ['REPLAY_PLAYING', 'REPLAY_PAUSED', 'REPLAY_COMPLETED'].includes(operationalState)
+  const hasWarning = (isRecording || isHistoricalReplay) && persistentGnss === 'NO FIX'
   const commandEnabled = (command: OperatorCommand) => guardOperatorCommand(command, operationalState, Boolean(selectedScenarioId)).accepted
 
   return <main className="gsfs-tablet-stage" data-powered={powered} data-operational-state={operationalState}>
@@ -121,11 +142,16 @@ export function GSFSOperatorTablet() {
         <TabletControl id="home" label="MENU" icon={<House size={18} />} disabled={!commandEnabled('MENU')} onPress={() => runCommand('home')} />
         <TabletControl id="back" label="BACK" icon={<ArrowLeft size={18} />} disabled={!commandEnabled('BACK')} onPress={() => runCommand('back')} />
         <TabletControl id="start" label="START" icon={<Play size={18} />} disabled={!commandEnabled('START')} active={operationalState === 'CONFIGURING' && Boolean(selectedScenarioId)} onPress={() => runCommand('start')} />
-        <TabletControl id="pause" label={operationalState === 'PAUSED' ? 'RESUME' : 'PAUSE'} icon={operationalState === 'PAUSED' ? <Play size={18} /> : <Pause size={18} />} disabled={!commandEnabled(operationalState === 'PAUSED' ? 'RESUME' : 'PAUSE')} active={operationalState === 'PAUSED'} onPress={() => runCommand('pause')} />
+        <TabletControl id="pause" label={operationalState === 'PAUSED' || operationalState === 'REPLAY_PAUSED' ? 'RESUME' : 'PAUSE'} icon={operationalState === 'PAUSED' || operationalState === 'REPLAY_PAUSED' ? <Play size={18} /> : <Pause size={18} />} disabled={!commandEnabled(operationalState === 'PAUSED' || operationalState === 'REPLAY_PAUSED' ? 'RESUME' : 'PAUSE')} active={operationalState === 'PAUSED' || operationalState === 'REPLAY_PAUSED'} onPress={() => runCommand('pause')} />
         <TabletControl id="abort" label="ABORT" icon={<CircleStop size={18} />} disabled={!commandEnabled('ABORT')} danger onPress={() => runCommand('abort')} />
       </aside>
       <footer className="gsfs-tablet-softkeys" aria-label="Softkeys contextuais">
-        {[0, 1, 2, 3].map((index) => { const key = softKeys[index]; return key ? <TabletControl key={key.id} id={`soft-${index + 1}`} label={key.label} danger={Boolean('danger' in key && key.danger)} onPress={() => runCommand(key.id)} /> : <span className="gsfs-tablet-softkey-empty" key={index} aria-hidden="true">F{index + 1}</span> })}
+        {[0, 1, 2, 3].map((index) => {
+          const key = softKeys[index]
+          if (!key) return <span className="gsfs-tablet-softkey-empty" key={index} aria-hidden="true">F{index + 1}</span>
+          if (key.kind === 'info') return <div className="gsfs-tablet-softkey-info" key={`${key.label}-${index}`}><span>{key.label}</span><strong>{key.value}</strong></div>
+          return <TabletControl key={key.id} id={`soft-${index + 1}`} label={key.label} danger={key.danger} onPress={() => runCommand(key.id)} />
+        })}
       </footer>
     </section>
   </main>

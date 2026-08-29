@@ -227,4 +227,65 @@ describe('GSFSOperatorTablet', () => {
     expect(container.querySelector('[data-tone="gnss"]')?.getAttribute('data-mode')).toBe('no-fix')
     expect(container.querySelector('[data-tone="warning"]')?.classList.contains('is-on')).toBe(true)
   })
+
+  it('habilita PAUSE no Replay, congela a telemetria e muda para RESUME', async () => {
+    const { container } = render(<GSFSOperatorTablet />)
+    powerOn()
+    act(() => useSimulator.setState({ step: 'e7-replay', selectedScenarioId: 'c1', replayTarget: 'c1' }))
+    await waitFor(() => expect(useSimulator.getState().replayPlayback).toBe('playing'))
+    const pause = screen.getByRole('button', { name: 'PAUSE' })
+    expect(pause.hasAttribute('disabled')).toBe(false)
+    fireEvent.click(pause)
+    await waitFor(() => expect(useSimulator.getState().replayPlayback).toBe('paused'))
+    expect(screen.getByRole('button', { name: 'RESUME' })).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toContain('REPLAY PAUSADO')
+    expect(container.querySelector('[data-tone="record"]')?.classList.contains('is-on')).toBe(false)
+
+    const frozen = useSimulator.getState().replayTelemetry
+    const frozenGnss = useSimulator.getState().gnssStatus
+    const frozenWarning = container.querySelector('[data-tone="warning"]')?.classList.contains('is-on')
+    await new Promise((resolve) => window.setTimeout(resolve, 120))
+    expect(useSimulator.getState().replayTelemetry).toEqual(frozen)
+    expect(useSimulator.getState().gnssStatus).toBe(frozenGnss)
+    expect(container.querySelector('[data-tone="warning"]')?.classList.contains('is-on')).toBe(frozenWarning)
+  })
+
+  it('RESUME continua o Replay do mesmo ponto sem reiniciar', async () => {
+    render(<GSFSOperatorTablet />)
+    powerOn()
+    act(() => useSimulator.setState({ step: 'e7-replay', selectedScenarioId: 'c1', replayTarget: 'c1' }))
+    await waitFor(() => expect(useSimulator.getState().replayTelemetry).not.toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: 'PAUSE' }))
+    await waitFor(() => expect(useSimulator.getState().replayPlayback).toBe('paused'))
+    const pausedAt = useSimulator.getState().replayTelemetry?.elapsedSec ?? 0
+    fireEvent.click(screen.getByRole('button', { name: 'RESUME' }))
+    await waitFor(() => expect(useSimulator.getState().replayPlayback).toBe('playing'))
+    expect(screen.getByRole('status').textContent).toContain('REPLAY RETOMADO')
+    await waitFor(() => expect(useSimulator.getState().replayTelemetry!.elapsedSec).toBeGreaterThan(pausedAt))
+  })
+
+  it('desabilita PAUSE em Replay concluído', () => {
+    render(<GSFSOperatorTablet />)
+    powerOn()
+    act(() => useSimulator.setState({
+      step: 'e7-replay', replayTarget: null, replayPlayback: 'completed',
+      replayTelemetry: { elapsedSec: 95, durationSec: 95, progress: 100, detections: 2, logEntries: 6 },
+    }))
+    expect(screen.getByRole('button', { name: 'PAUSE' }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByText('CONCLUÍDO')).toBeTruthy()
+  })
+
+  it('faixa contextual do Replay usa dados reais e não duplica hardkeys', () => {
+    const { container } = render(<GSFSOperatorTablet />)
+    powerOn()
+    act(() => useSimulator.setState({
+      step: 'e7-replay', replayTarget: null, replayPlayback: 'paused',
+      replayTelemetry: { elapsedSec: 42, durationSec: 95, progress: 44, detections: 1, logEntries: 3 },
+    }))
+    expect(screen.getByText('PAUSADO')).toBeTruthy()
+    expect(screen.getByText('1×')).toBeTruthy()
+    expect(screen.getByText('00:42 / 01:35')).toBeTruthy()
+    expect(screen.getByText('44%')).toBeTruthy()
+    expect(container.querySelector('.gsfs-tablet-softkeys')?.querySelectorAll('button')).toHaveLength(0)
+  })
 })

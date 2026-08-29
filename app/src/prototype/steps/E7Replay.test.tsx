@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, fireEvent, cleanup } from '@testing-library/react'
+import { act, render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { E7Replay } from './E7Replay'
 import { useSimulator } from '../store'
 
@@ -99,6 +99,16 @@ describe('E7Replay — tela de Replay hi-fi', () => {
     expect(useSimulator.getState().gnssStatus).toBe(gnss)
   })
 
+  it('consome PAUSE e RESUME do console na mesma timeline histórica', () => {
+    render(<E7Replay />)
+    fireEvent.click(screen.getAllByText('Reproduzir')[0])
+    expect(useSimulator.getState().replayPlayback).toBe('playing')
+    act(() => useSimulator.getState().requestReplayCommand('pause'))
+    expect(useSimulator.getState().replayPlayback).toBe('paused')
+    act(() => useSimulator.getState().requestReplayCommand('play'))
+    expect(useSimulator.getState().replayPlayback).toBe('playing')
+  })
+
   // --------------------------------------------------------------------------
   // VOLTAR — Replay → Listagem
   // --------------------------------------------------------------------------
@@ -159,5 +169,6 @@ describe('E7Replay — tela de Replay hi-fi', () => {
     expect(screen.getByText(/Bloco 3D do subsolo/)).toBeTruthy()
     expect(screen.getByText('↻ Reiniciar')).toBeTruthy()
     expect(screen.getByText('Voltar')).toBeTruthy()
+    expect(useSimulator.getState().replayPlayback).toBe('completed')
   })
 })

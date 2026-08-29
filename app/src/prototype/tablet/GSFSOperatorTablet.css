@@ -284,6 +284,31 @@
 }
 .gsfs-tablet-softkeys .gsfs-tablet-control { min-height: 40px; }
 .gsfs-tablet-softkey-empty { height: 40px; display: grid; place-items: center; border: 1px solid #343d41; border-radius: 6px; color: #596267; font-size: 9px; letter-spacing: 0.12em; }
+.gsfs-tablet-softkey-info {
+  height: 40px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid #3d484d;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #20272a, #171c1f);
+  color: #78858a;
+  font-size: 8px;
+  letter-spacing: 0.11em;
+  cursor: default;
+}
+.gsfs-tablet-softkey-info strong {
+  min-width: 0;
+  overflow: hidden;
+  color: #cbd6da;
+  font: 700 10px/1 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 @keyframes gsfs-display-power { 0% { opacity: 0; filter: brightness(0.1); transform: scaleY(0.02); } 55% { opacity: 1; filter: brightness(1.45); transform: scaleY(1); } 100% { filter: brightness(1); } }
 @keyframes gsfs-rejected { from { opacity: 0; transform: translate(-50%, 5px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes gsfs-record-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; box-shadow: 0 0 12px rgba(55,211,118,0.72); } }

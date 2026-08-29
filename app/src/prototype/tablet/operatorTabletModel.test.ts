@@ -12,6 +12,9 @@ describe('operatorTabletModel', () => {
     expect(deriveOperationalState(true, 'e5-result', 'idle')).toBe('RESULT')
     expect(deriveOperationalState(true, 'e6-export', 'idle')).toBe('EXPORTING')
     expect(deriveOperationalState(true, 'e7-replay', 'idle')).toBe('REPLAY')
+    expect(deriveOperationalState(true, 'e7-replay', 'idle', 'playing')).toBe('REPLAY_PLAYING')
+    expect(deriveOperationalState(true, 'e7-replay', 'idle', 'paused')).toBe('REPLAY_PAUSED')
+    expect(deriveOperationalState(true, 'e7-replay', 'idle', 'completed')).toBe('REPLAY_COMPLETED')
   })
 
   it('aceita START apenas em CONFIGURING com cenário', () => {
@@ -30,6 +33,10 @@ describe('operatorTabletModel', () => {
     expect(guardOperatorCommand('ABORT', 'SCANNING', true).accepted).toBe(true)
     expect(guardOperatorCommand('ABORT', 'PAUSED', true).accepted).toBe(true)
     expect(guardOperatorCommand('ABORT', 'READY', true).accepted).toBe(false)
+    expect(guardOperatorCommand('PAUSE', 'REPLAY_PLAYING', true).accepted).toBe(true)
+    expect(guardOperatorCommand('RESUME', 'REPLAY_PAUSED', true).accepted).toBe(true)
+    expect(guardOperatorCommand('PAUSE', 'REPLAY_COMPLETED', true).accepted).toBe(false)
+    expect(guardOperatorCommand('ABORT', 'REPLAY_PLAYING', true).accepted).toBe(false)
   })
 
   it('guarda REPLAY e EXPORT sem alterar estado', () => {

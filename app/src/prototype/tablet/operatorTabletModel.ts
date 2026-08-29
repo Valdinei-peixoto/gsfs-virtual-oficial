@@ -1,8 +1,9 @@
-import type { ScanPlayback, StepId } from '../store'
+import type { ReplayPlayback, ScanPlayback, StepId } from '../store'
 
 export type OperationalState =
   | 'OFF' | 'BOOTING' | 'READY' | 'CONFIGURING' | 'SCANNING'
-  | 'PAUSED' | 'RESULT' | 'REPLAY' | 'EXPORTING'
+  | 'PAUSED' | 'RESULT' | 'REPLAY' | 'REPLAY_PLAYING' | 'REPLAY_PAUSED'
+  | 'REPLAY_COMPLETED' | 'EXPORTING'
 
 export type OperatorCommand =
   | 'POWER' | 'MENU' | 'BACK' | 'START' | 'PAUSE' | 'RESUME'
@@ -16,16 +17,19 @@ export function deriveOperationalState(
   powered: boolean,
   step: StepId,
   scanPlayback: ScanPlayback,
+  replayPlayback: ReplayPlayback = 'idle',
 ): OperationalState {
   if (!powered) return 'OFF'
   if (step === 'e4-scan') return scanPlayback === 'paused' ? 'PAUSED' : 'SCANNING'
-  const states: Record<Exclude<StepId, 'e4-scan'>, OperationalState> = {
+  if (step === 'e7-replay') return {
+    idle: 'REPLAY', playing: 'REPLAY_PLAYING', paused: 'REPLAY_PAUSED', completed: 'REPLAY_COMPLETED',
+  }[replayPlayback] as OperationalState
+  const states: Record<Exclude<StepId, 'e4-scan' | 'e7-replay'>, OperationalState> = {
     'e1-boot': 'BOOTING',
     'e2-menu': 'READY',
     'e3-setup': 'CONFIGURING',
     'e5-result': 'RESULT',
     'e6-export': 'EXPORTING',
-    'e7-replay': 'REPLAY',
   }
   return states[step]
 }
@@ -40,14 +44,14 @@ export function guardOperatorCommand(
 
   switch (command) {
     case 'MENU':
-      if (['CONFIGURING', 'RESULT', 'REPLAY', 'EXPORTING'].includes(state)) return { accepted: true }
+      if (['CONFIGURING', 'RESULT', 'REPLAY', 'REPLAY_PLAYING', 'REPLAY_PAUSED', 'REPLAY_COMPLETED', 'EXPORTING'].includes(state)) return { accepted: true }
       return state === 'BOOTING'
         ? { accepted: false, reason: 'MENU INDISPONÍVEL — INICIALIZAÇÃO EM CURSO' }
         : state === 'SCANNING' || state === 'PAUSED'
           ? { accepted: false, reason: 'MENU INDISPONÍVEL — ABORTE OU CONCLUA A VARREDURA' }
           : { accepted: false, reason: 'MENU JÁ ESTÁ ATIVO' }
     case 'BACK':
-      return ['CONFIGURING', 'RESULT', 'REPLAY', 'EXPORTING'].includes(state)
+      return ['CONFIGURING', 'RESULT', 'REPLAY', 'REPLAY_PLAYING', 'REPLAY_PAUSED', 'REPLAY_COMPLETED', 'EXPORTING'].includes(state)
         ? { accepted: true }
         : { accepted: false, reason: 'BACK INDISPONÍVEL NO ESTADO ATUAL' }
     case 'START':
@@ -56,11 +60,11 @@ export function guardOperatorCommand(
         ? { accepted: true }
         : { accepted: false, reason: 'START INDISPONÍVEL — SELECIONE UM CENÁRIO' }
     case 'PAUSE':
-      return state === 'SCANNING'
+      return state === 'SCANNING' || state === 'REPLAY_PLAYING'
         ? { accepted: true }
         : { accepted: false, reason: 'PAUSE INDISPONÍVEL — NENHUMA VARREDURA ATIVA' }
     case 'RESUME':
-      return state === 'PAUSED'
+      return state === 'PAUSED' || state === 'REPLAY_PAUSED'
         ? { accepted: true }
         : { accepted: false, reason: 'RESUME INDISPONÍVEL — VARREDURA NÃO PAUSADA' }
     case 'ABORT':
@@ -76,7 +80,7 @@ export function guardOperatorCommand(
         ? { accepted: true }
         : { accepted: false, reason: 'EXPORT INDISPONÍVEL — SEM RESULTADO' }
     case 'NEW_OPERATION':
-      return ['READY', 'RESULT', 'REPLAY', 'EXPORTING'].includes(state)
+      return ['READY', 'RESULT', 'REPLAY', 'REPLAY_PLAYING', 'REPLAY_PAUSED', 'REPLAY_COMPLETED', 'EXPORTING'].includes(state)
         ? { accepted: true }
         : { accepted: false, reason: 'NOVA OPERAÇÃO INDISPONÍVEL NO ESTADO ATUAL' }
     default:

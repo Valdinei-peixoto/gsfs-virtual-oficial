@@ -86,7 +86,7 @@ export function ScanView({ state, banner, controls }: ScanViewProps) {
           </div>
         </div>
         <div className="sv-hud-metrics">
-          <HudMetric size="sm" label="Relógio" value={state.clock} />
+          <HudMetric size="sm" label="Relógio LIVE" value={state.clock} />
           <HudMetric size="sm" label="Bateria" value={`${state.battery}%`} />
           <HudMetric size="sm" label="Temp." value={`${state.temp}°C`} />
           <HudMetric size="sm" label="GNSS" value={state.gnss} />
